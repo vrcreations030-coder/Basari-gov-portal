@@ -1,0 +1,24 @@
+# BASARI Government Information Portal
+
+BASARI is an independent public-information service published by BASARI. It is not a government website, government department, or government-affiliated service.
+
+## Coverage
+- Central Government information
+- Madhya Pradesh government information
+- Uttar Pradesh government information
+- Government schemes, recruitment, results, notices, and citizen-service directories
+
+## Editorial standards
+- Prefer official government sources and authorized APIs.
+- Do not treat unverified claims, rumors, or copied summaries as confirmed facts.
+- Distinguish announcement dates, publication dates, update dates, and review dates.
+- Preserve official application links and direct users to the relevant official portal for applications and payments.
+- Clearly label information that is pending verification or unavailable.
+- Do not invent live weather, air-quality, commodity-price, scheme, recruitment, or service data.
+
+## Publisher
+BASARI
+Village Post Basari, District Chhatarpur, Madhya Pradesh 471105, India
+
+## Important notice
+BASARI is an independent information publisher, not an official government website. Government rules, eligibility, deadlines, and application status can change; users should confirm details with the relevant official department or portal.
