@@ -38,4 +38,5 @@ jobs:
       - run: npm install
       - run: npm audit --omit=dev
       - run: npm run test:schema
+      - run: npm run test:workflow-guards
       - run: npm run typecheck
