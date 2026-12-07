@@ -1,0 +1,59 @@
+{
+  "registry": "Integrated Government Online Directory (IGOD)",
+  "maintainer": "National Informatics Centre (NIC), Ministry of Electronics and Information Technology, Government of India",
+  "discoveredAt": "2026-12-07",
+  "policy": "Discovery references only. No source is enabled for crawling by this manifest. Each official website must be reviewed for canonical ownership, terms, robots policy, access limits and link validity before activation.",
+  "directories": [
+    {
+      "id": "igod-union-ministries",
+      "scope": "central",
+      "entityType": "ministry",
+      "url": "https://igod.gov.in/ug/E002/organizations",
+      "directoryCountObserved": 53,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-union-departments",
+      "scope": "central",
+      "entityType": "department",
+      "url": "https://igod.gov.in/ug/E003/organizations",
+      "directoryCountObserved": 50,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-union-independent-departments",
+      "scope": "central",
+      "entityType": "independent_department",
+      "url": "https://igod.gov.in/ug/E001/organizations",
+      "directoryCountObserved": 2,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-mp-departments",
+      "scope": "MP",
+      "entityType": "department",
+      "url": "https://igod.gov.in/sg/MP/E003/organizations",
+      "directoryCountObserved": 54,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-up-departments",
+      "scope": "UP",
+      "entityType": "department",
+      "url": "https://igod.gov.in/sg/UP/E003/organizations",
+      "directoryCountObserved": 53,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    }
+  ],
+  "notes": [
+    "Directory counts are observed counts, not a substitute for importing and validating individual records.",
+    "Ministries, departments and independent departments remain distinct entity types.",
+    "State directories also contain attached offices, directorates, boards, autonomous bodies and other organizations; add these as separate entity types rather than inflating department totals.",
+    "No official URL for an individual unit should be inferred from its display name."
+  ]
+}
