@@ -1,6 +1,7 @@
 import RegistryPanel from "./admin/RegistryPanel";
 import ContentPanel from "./admin/ContentPanel";
 import AuditPanel from "./admin/AuditPanel";
+import NotificationPanel from "./admin/NotificationPanel";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -21,7 +22,7 @@ const modules:Module[] = [
  {id:"media",label:"Media studio",group:"INTELLIGENCE",description:"Thumbnails, infographics, image assets and media approvals.",icon:Image,state:"Planned"},
  {id:"departments",label:"Department control",group:"PORTAL CONTROL",description:"Central, MP and UP department registry and source health.",icon:Building2,state:"Registry setup"},
  {id:"citizen",label:"Citizen services",group:"PORTAL CONTROL",description:"Tools, official apps, helplines and service directory.",icon:LifeBuoy,state:"Directory setup"},
- {id:"broadcast",label:"Alerts & broadcast",group:"PORTAL CONTROL",description:"Telegram, WhatsApp consent, delivery queue and social channels.",icon:MessageSquare,state:"Not connected"},
+ {id:"broadcast",label:"Alerts & broadcast",group:"PORTAL CONTROL",description:"Opt-in governance, protected delivery queue and provider readiness.",icon:MessageSquare,state:"Queue monitor built"},
  {id:"seo",label:"SEO command",group:"GROWTH & REVENUE",description:"Indexability, sitemap, metadata, broken links and search health.",icon:Globe2,state:"Partial"},
  {id:"revenue",label:"Revenue control",group:"GROWTH & REVENUE",description:"Ad placements, affiliate disclosures, sponsors and revenue reports.",icon:Wallet,state:"Planned"},
  {id:"legal",label:"Legal & inbox",group:"GROWTH & REVENUE",description:"Policies, corrections, contact messages and compliance records.",icon:FileCheck2,state:"Planned"},
@@ -132,6 +133,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  const rows=items[module.id]||[];
  if(module.id==="departments") return <RegistryPanel initialMode="departments"/>;
  if(module.id==="content") return <ContentPanel/>;
+ if(module.id==="broadcast") return <NotificationPanel/>;
  if(module.id==="system") return <>
   <section className="cc-module-page">
    <div className="cc-module-banner"><div className="cc-module-symbol"><module.icon size={23}/></div><div><span>SYSTEM GOVERNANCE</span><h2>{module.label}</h2><p>{module.description}</p></div><i className={"cc-state "+statusTone(module.state)}>{module.state}</i></div>
