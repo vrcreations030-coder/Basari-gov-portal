@@ -197,16 +197,19 @@ export default {
 
     if (url.pathname === "/api/admin/content" && request.method === "POST") {
       if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
-      if (!/^application\\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) {
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) {
         return response({ error: "Content-Type must be application/json" }, 415, origin);
       }
-      const rawLength = Number(request.headers.get("content-length") ?? "0");
-      if (rawLength > 32768) return response({ error: "Draft payload is too large" }, 413, origin);
+
       const auth = await requireAdminPermission(request, env, "content:draft");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
 
       let payload: unknown;
-      try { payload = await request.json(); } catch {
+      try {
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > 32768) return response({ error: "Draft payload is too large" }, 413, origin);
+        payload = JSON.parse(rawBody);
+      } catch {
         return response({ error: "Invalid JSON body" }, 400, origin);
       }
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -237,7 +240,7 @@ export default {
         input[key] !== undefined && input[key] !== null && input[key] !== "" && readText(key, key === "article_body" ? 20000 : key === "summary" || key === "summary_hi" ? 1500 : key === "announcement_date" ? 10 : 240) === null
       )) return response({ error: "A text field is invalid or exceeds its limit" }, 400, origin);
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return response({ error: "Slug must use lowercase letters, numbers and single hyphens" }, 400, origin);
-      if (announcementDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(announcementDate)) {
+      if (announcementDate && (!/^\d{4}-\d{2}-\d{2}$/.test(announcementDate) || new Date(announcementDate + "T00:00:00Z").toISOString().slice(0, 10) !== announcementDate)) {
         return response({ error: "Announcement date must use YYYY-MM-DD" }, 400, origin);
       }
       let officialUrl: URL;
@@ -290,7 +293,7 @@ export default {
         try { registeredUrl = new URL(source.source_url); } catch {
           return response({ error: "Registered source URL is invalid" }, 409, origin);
         }
-        if (registeredUrl.protocol !== "https:" || registeredUrl.hostname !== officialUrl.hostname) {
+        if (registeredUrl.protocol !== "https:" || registeredUrl.origin !== officialUrl.origin) {
           return response({ error: "Official source URL must use the reviewed source hostname" }, 400, origin);
         }
         const statements = [
