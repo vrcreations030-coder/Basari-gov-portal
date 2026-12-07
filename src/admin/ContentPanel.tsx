@@ -55,8 +55,24 @@ export default function ContentPanel() {
   const [editForm, setEditForm] = useState({ title: "", title_hi: "", slug: "", summary: "", summary_hi: "", article_body: "", details_json: "", official_source_url: "", announcement_date: "" });
   const [draftSaving, setDraftSaving] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
+  const [adminRole, setAdminRole] = useState("");
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [nextReviewDates, setNextReviewDates] = useState<Record<string, string>>({});
+  const [workflowBusy, setWorkflowBusy] = useState<string | null>(null);
   const [draft, setDraft] = useState({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", article_body: "", details_json: "", official_source_url: "", announcement_date: "" });
   const eligibleSources = sources.filter(source => source.enabled === 1 && source.terms_reviewed_at && source.robots_reviewed_at);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(apiUrl("/api/admin/me"), { signal: controller.signal, headers: { Accept: "application/json" } })
+      .then(async response => {
+        if (!response.ok) throw new Error("Admin role unavailable");
+        return response.json() as Promise<{ admin?: { role?: string } }>;
+      })
+      .then(data => setAdminRole(data.admin?.role || ""))
+      .catch(() => { if (!controller.signal.aborted) setAdminRole(""); });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,6 +140,53 @@ export default function ContentPanel() {
     } finally { setEditSaving(false); }
   }
 
+  async function reviewDraft(item: EditorialItem, decision: "approve" | "reject") {
+    const notes = (reviewNotes[item.id] || "").trim();
+    if (decision === "reject" && !notes) {
+      setMessage("Add a clear reason before rejecting this draft.");
+      return;
+    }
+    setWorkflowBusy(item.id);
+    setMessage("");
+    try {
+      const response = await fetch(apiUrl("/api/admin/content/" + encodeURIComponent(item.id) + "/review"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ decision, notes: notes || null })
+      });
+      const data = await response.json() as { error?: string; status?: string };
+      if (!response.ok) throw new Error(data.error || "Review could not be recorded.");
+      setMessage(decision === "approve" ? "Independent review approved. A different authorized administrator must publish it." : "Draft rejected. The review reason has been recorded.");
+      setReviewNotes(value => ({ ...value, [item.id]: "" }));
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Review could not be recorded.");
+    } finally { setWorkflowBusy(null); }
+  }
+
+  async function publishApproved(item: EditorialItem) {
+    const nextReview = nextReviewDates[item.id] || "";
+    if (!nextReview) {
+      setMessage("Choose a future next-review date before publishing.");
+      return;
+    }
+    setWorkflowBusy(item.id);
+    setMessage("");
+    try {
+      const response = await fetch(apiUrl("/api/admin/content/" + encodeURIComponent(item.id) + "/publish"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ next_review_at: nextReview })
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Publication was blocked.");
+      setMessage("Article published. Its next review date is recorded.");
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Publication was blocked.");
+    } finally { setWorkflowBusy(null); }
+  }
+
   async function toggleRevisionHistory(contentId: string) {
     const current = revisionPanels[contentId];
     if (current?.status === "loading") return;
@@ -183,7 +246,7 @@ export default function ContentPanel() {
 
   return <section className="cc-editorial">
     <div className="cc-editorial-head">
-      <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Draft creation is limited to reviewed official sources. Review and publishing controls remain disabled.</p></div>
+      <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Drafts require independent review; publication is restricted to a different authorized administrator and a future review date.</p></div>
       <div className="cc-editorial-head-actions"><button type="button" onClick={() => setDraftOpen(value => !value)} disabled={eligibleSources.length === 0}><Plus size={14}/> Create draft</button><button type="button" onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button></div>
     </div>
     {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}
@@ -249,7 +312,7 @@ export default function ContentPanel() {
         <div className="cc-editorial-actions">{item.status === "drafted" && <button type="button" onClick={() => {
           setEditing(item); setEditMessage("");
           setEditForm({ title: item.title, title_hi: item.title_hi || "", slug: item.slug, summary: item.summary || "", summary_hi: item.summary_hi || "", article_body: item.article_body || "", details_json: item.details_json || "", official_source_url: item.official_source_url, announcement_date: item.announcement_date || "" });
-        }}>Edit draft</button>}{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}{safeExternalUrl(item.official_source_url) && <a href={safeExternalUrl(item.official_source_url)!} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a>}</div>
+        }}>Edit draft</button>}{item.status === "drafted" && ["super_admin", "editor", "reviewer"].includes(adminRole) && <div className="cc-review-actions"><label>Reviewer note (required for rejection)<textarea rows={2} maxLength={500} value={reviewNotes[item.id] || ""} onChange={event => setReviewNotes(value => ({ ...value, [item.id]: event.target.value }))}/></label><div><button type="button" disabled={workflowBusy === item.id} onClick={() => void reviewDraft(item, "approve")}>{workflowBusy === item.id ? "Saving…" : "Approve independently"}</button><button type="button" disabled={workflowBusy === item.id} onClick={() => void reviewDraft(item, "reject")}>Reject with reason</button></div></div>}{item.status === "approved" && ["super_admin", "editor"].includes(adminRole) && <div className="cc-review-actions"><label>Next review date<input type="date" min={new Date().toISOString().slice(0, 10)} value={nextReviewDates[item.id] || ""} onChange={event => setNextReviewDates(value => ({ ...value, [item.id]: event.target.value }))}/></label><button type="button" disabled={workflowBusy === item.id} onClick={() => void publishApproved(item)}>{workflowBusy === item.id ? "Publishing…" : "Publish approved article"}</button></div>}{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}{safeExternalUrl(item.official_source_url) && <a href={safeExternalUrl(item.official_source_url)!} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a>}</div>
       </article>)}</div><div className="cc-editorial-pagination"><button type="button" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button><span>Records {offset + (items.length ? 1 : 0)}–{offset + items.length}</span><button type="button" disabled={!hasMore} onClick={() => setOffset(value => value + 50)}>Next</button></div></>}
   </section>;
 }
