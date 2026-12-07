@@ -101,3 +101,6 @@ Never paste Cloudflare API tokens or other secrets into chat or commit them to t
 The protected Admin Command Center supports source-gated unpublished drafts, revision-checked draft editing, immutable review decisions and guarded publishing. A reviewer must differ from the draft creator; the publisher must differ from the approving reviewer. Publication requires a complete article body, a still-verified official source, and a future next-review date. Every transition is audited.
 
 New official source candidates remain disabled. A super-admin may record a human-attested terms and `robots.txt` review, including evidence URLs, decision checkboxes and notes. Policy-reviewed sources may be used for manual drafting, but the source scanner and scheduled fetching remain intentionally disabled until safe outbound networking, SSRF protections, redirect checks, per-host limits and parser controls are implemented and tested. No government content is fabricated or auto-published.
+
+
+Department onboarding is super-admin-only. New units remain pending until a human verifies the official organization and its HTTPS government-domain evidence page on .gov.in or .nic.in. Evidence URLs and notes are retained in an immutable verification record so unreviewed department names and websites are never treated as verified sources.
