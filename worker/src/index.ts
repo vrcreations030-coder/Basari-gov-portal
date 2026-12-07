@@ -380,7 +380,7 @@ export default {
       if (!current) return response({ error: "Draft not found" }, 404, origin);
       if (current.status !== "drafted") return response({ error: "Only unpublished drafted records can be edited" }, 409, origin);
       if (current.revision_number !== input.expected_revision) return response({ error: "Draft changed; refresh before editing" }, 409, origin);
-      if (current.enabled !== 1 || !current.terms_reviewed_at || !current.robots_reviewed_at || current.is_active !== 1 || current.verification_status !== "verified") {
+      if (!current.terms_reviewed_at || !current.robots_reviewed_at || current.is_active !== 1 || current.verification_status !== "verified") {
         return response({ error: "The linked official source is no longer approved" }, 409, origin);
       }
       const next: Record<string, string | null> = {
@@ -551,9 +551,9 @@ export default {
           unit_id: string; source_url: string; enabled: number; terms_reviewed_at: string | null;
           robots_reviewed_at: string | null; is_active: number; verification_status: string;
         }>();
-        if (!source || source.enabled !== 1 || !source.terms_reviewed_at || !source.robots_reviewed_at ||
+        if (!source || !source.terms_reviewed_at || !source.robots_reviewed_at ||
             source.is_active !== 1 || source.verification_status !== "verified") {
-          return response({ error: "Drafts require an enabled source with reviewed terms, reviewed robots policy and a verified active department" }, 409, origin);
+          return response({ error: "Drafts require recorded terms and robots reviews and a verified active department; source scanning may remain disabled" }, 409, origin);
         }
         let registeredUrl: URL;
         try { registeredUrl = new URL(source.source_url); } catch {
