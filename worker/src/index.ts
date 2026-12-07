@@ -70,6 +70,29 @@ export default {
       }
     }
 
+    const contentDetailMatch = url.pathname.match(/^\/api\/v1\/content\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+    if (contentDetailMatch) {
+      try {
+        const slug = contentDetailMatch[1];
+        const item = await env.DB.prepare(`
+          SELECT c.id, c.content_type, c.title, c.slug, c.summary,
+                 c.official_source_url, c.announcement_date,
+                 c.first_published_at, c.last_updated_at, c.next_review_at,
+                 u.name_en AS department_name_en, u.name_hi AS department_name_hi,
+                 u.level, u.state_code,
+                 (SELECT COUNT(*) FROM content_revisions r WHERE r.content_id = c.id) AS revision_count
+          FROM content_items c
+          JOIN government_units u ON u.id = c.unit_id
+          WHERE c.slug = ? AND c.status = 'published' AND u.is_active = 1
+          LIMIT 1
+        `).bind(slug).first();
+        if (!item) return response({ error: "Published content not found" }, 404, origin);
+        return response({ item }, 200, origin);
+      } catch {
+        return response({ error: "Published content is not available yet" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/v1/content") {
       try {
         const type = url.searchParams.get("type");
