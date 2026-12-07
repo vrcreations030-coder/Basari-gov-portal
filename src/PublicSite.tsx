@@ -243,13 +243,14 @@ export default function PublicSite() {
     if (value) window.location.href = "/search/?q=" + encodeURIComponent(value);
   };
   return <div className="public-shell" lang={language}>
+    <a className="skip-to-content" href="#main-content">{language === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content"}</a>
     <div className="public-topline"><span><ShieldCheck size={13}/> {t.strap}</span><span className="topline-right"><label className="topline-region"><span>{t.selected}</span><select aria-label={t.selected} value={region} onChange={event => chooseRegion(event.target.value as Region)}><option value="ALL">{t.allIndia}</option><option value="CENTRAL">{t.central}</option><option value="MP">MP</option><option value="UP">UP</option></select></label>BASARI · भारत <button onClick={() => setLanguage(language === "hi" ? "en" : "hi")}>{language === "hi" ? "English" : "हिन्दी"}</button></span></div>
     <header className="public-header">
       <a className="public-brand" href="/" aria-label="BASARI home"><span className="public-brand-mark"><ShieldCheck size={25}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a>
-      <nav className={mobileMenu ? "public-nav show" : "public-nav"}>{links.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}</nav>
-      <div className="header-actions"><button className="region-select" onClick={() => chooseRegion(region === "ALL" ? "MP" : region === "MP" ? "UP" : region === "UP" ? "CENTRAL" : "ALL")}><Globe2 size={15}/>{region === "ALL" ? t.allIndia : region === "CENTRAL" ? t.central : region}<ChevronDown size={13}/></button><button className="public-mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation">{mobileMenu ? <X/> : <Menu/>}</button></div>
+      <nav id="public-main-navigation" className={mobileMenu ? "public-nav show" : "public-nav"} aria-label={language === "hi" ? "मुख्य नेविगेशन" : "Main navigation"}>{links.map(item => <a key={item.href} href={item.href} onClick={() => setMobileMenu(false)}>{item.label}</a>)}</nav>
+      <div className="header-actions"><button className="region-select" onClick={() => chooseRegion(region === "ALL" ? "MP" : region === "MP" ? "UP" : region === "UP" ? "CENTRAL" : "ALL")}><Globe2 size={15}/>{region === "ALL" ? t.allIndia : region === "CENTRAL" ? t.central : region}<ChevronDown size={13}/></button><button className="public-mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label={language === "hi" ? "नेविगेशन खोलें या बंद करें" : "Toggle navigation"} aria-expanded={mobileMenu} aria-controls="public-main-navigation">{mobileMenu ? <X/> : <Menu/>}</button></div>
     </header>
-    <main>{page ? <section className="route-content">
+    <main id="main-content">{page ? <section className="route-content">
         <div className="route-breadcrumb"><a href="/">Home</a> / {page.title}</div>
         <span className="section-eyebrow">BASARI INFORMATION DIRECTORY</span>
         <h1>{page.title}</h1>
