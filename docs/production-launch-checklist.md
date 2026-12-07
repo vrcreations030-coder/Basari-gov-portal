@@ -43,6 +43,7 @@ npx wrangler d1 create basari-gov-portal
 - [ ] Allow only the owner's identity; enable MFA.
 - [ ] Set Worker variables `CF_ACCESS_TEAM_DOMAIN` (team hostname only, e.g. `team.cloudflareaccess.com`) and `CF_ACCESS_AUD` (the Access application's audience tag).
 - [ ] Insert the owner's exact Cloudflare Access subject and matching email into `admin_members` with role `super_admin` and status `active`; never guess the subject.
+- [ ] Before using editorial review/publication, provision separate active reviewer and publisher identities in `admin_members`; the Worker intentionally blocks the draft creator from reviewing their own draft and blocks the approving reviewer from publishing it. There is no member-management UI yet, so use a controlled D1 administration process with exact Access subjects.
 - [ ] Confirm unauthenticated visitors cannot open `/admin` or `/api/admin/*`.
 - [ ] Verify Pages sends `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow, noarchive` on `/admin*`; keep the Cloudflare Access gate as the actual security boundary.
 - [ ] Verify `GET /api/admin/me` and `GET /api/admin/summary` succeed only for an active member with the required permission.
