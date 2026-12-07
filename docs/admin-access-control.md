@@ -37,7 +37,7 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Restrict CORS to the exact production frontend origin, but do not treat CORS as authentication.
 - Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data. Audit metadata must be allowlisted, size-limited, and must never contain secrets or raw personal data. The audit API returns only approved scalar fields (`status`, `from_status`, `to_status`, `content_type`, `risk_level`, `reason_code`, `source_name`, `fields_changed`, `outcome`, `revision_number`, `count`); unknown keys, malformed JSON and oversized metadata are omitted. Do not expose IP hashes to the browser.
 - Back up D1 and test restore procedures.
-- Admin write endpoints remain disabled. Before adding them, implement action-level validation, audit logging, abuse controls and explicit confirmation for high-impact changes.
+- Only one write operation is enabled: `POST /api/admin/content` creates a draft. It requires `content:draft`, an exact same-origin request, JSON content type, a 32 KB streaming body limit, bounded field validation, a real date format, and an HTTPS source URL on the exact origin of an enabled source whose terms and robots policies were reviewed and whose department is active and verified. Content is always created as `drafted` with `high` risk; a revision and allowlisted audit event are written in the same D1 batch. No approval or publishing action is exposed. Further write APIs require separate action-level validation, audit logging, abuse controls and explicit confirmation for high-impact changes.
 
 ## Current implementation status
 
@@ -48,12 +48,12 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Read-only admin identity and metrics endpoints: `GET /api/admin/me` and `GET /api/admin/summary` require `dashboard:read`.
 - Read-only source registry endpoint: `GET /api/admin/sources` requires `sources:read`.
 - Read-only department registry endpoint: `GET /api/admin/departments` requires `departments:read`.
-- Read-only editorial register endpoint: `GET /api/admin/content` requires `content:read`, validates status/type/search/pagination filters, and returns draft/review/published metadata without exposing write operations.
+- Editorial register endpoint: `GET /api/admin/content` requires `content:read`, validates status/type/search/pagination filters, and returns draft/review/published metadata. `POST /api/admin/content` creates a draft only after reviewed-source and department verification.
 - Read-only content revision endpoint: `GET /api/admin/content/:id/revisions` requires `content:read`, validates the record identifier and pagination, and returns revision number, change summary and timestamp only; internal snapshot storage keys are not exposed.
-- Read-only audit endpoint: `GET /api/admin/audit` requires `audit:read` (currently super-admin only), validates exact action/entity filters and pagination, and excludes IP hashes from its response.
+- Audit endpoint: `GET /api/admin/audit` requires `audit:read` (currently super-admin only), validates exact action/entity filters and pagination, and excludes IP hashes from its response. Draft creation writes an audit event atomically with the draft and first revision.
 - Security & System screen consumes the audit endpoint. It shows an honest empty state when no events exist; no sample activity is fabricated.
 - Admin Content Command screen consumes the protected endpoint, supports status/type/search filters, and links to public articles only when the record is published. It is read-only; edits, approvals and publishing remain disabled. It loads revision history on demand and displays only recorded summaries and timestamps.
 - The Department Control screen uses these protected endpoints to show registry records; it cannot enable, edit or scan a source.
 - Admin frontend: fails closed until `/api/admin/me` confirms an active administrator.
 - Owner setup still required: set `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` as Worker variables, create the Cloudflare Access application, enforce MFA, and add the owner's Access subject/email as an active `super_admin` record.
-- Admin write endpoints: intentionally not exposed.
+- Draft creation endpoint: enabled with the controls above; no edit, review, approval, publish, archive, source-management or member-management write endpoint exists.
