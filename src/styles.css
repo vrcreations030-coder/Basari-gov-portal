@@ -238,3 +238,11 @@
 .topline-region select:focus-visible, .topline-right button:focus-visible { outline:2px solid #82d8e5; outline-offset:2px; }
 @media(max-width:560px) { .topline-region > span { display:none; } .topline-region select { max-width:86px; } .public-topline { padding-left:14px; padding-right:14px; } }
 @media(max-width:380px) { .public-topline>span:first-child { display:none; } .topline-region select { max-width:76px; } }
+
+/* Bilingual scheme eligibility guide */
+.eligibility-guide-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; margin:22px 0; }
+.eligibility-guide-card { min-width:0; padding:20px; border:1px solid rgba(124,158,204,.2); border-radius:14px; background:linear-gradient(145deg,rgba(19,37,59,.92),rgba(13,24,41,.92)); }
+.eligibility-guide-card h2 { margin:0 0 9px; color:#eaf3ff; font-size:15px; line-height:1.5; }
+.eligibility-guide-card p { margin:0; color:#aabbd0; font-size:12px; line-height:1.8; }
+.eligibility-guide-grid .directory-safety-note { grid-column:1/-1; }
+@media(max-width:620px) { .eligibility-guide-grid { grid-template-columns:1fr; gap:10px; } .eligibility-guide-card { padding:16px; } }
