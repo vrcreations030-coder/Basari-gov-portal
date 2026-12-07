@@ -40,7 +40,11 @@ const serviceCards = [
   { icon: Smartphone, title: "DigiLocker", desc: "डिजिटल दस्तावेज़", url: "https://www.digilocker.gov.in/" },
   { icon: Globe2, title: "UMANG", desc: "सरकारी सेवाएँ", url: "https://web.umang.gov.in/" },
   { icon: FileCheck2, title: "UIDAI / Aadhaar", desc: "आधार सेवाएँ", url: "https://uidai.gov.in/" },
-  { icon: Building2, title: "India Post", desc: "डाक और ट्रैकिंग", url: "https://www.indiapost.gov.in/" }
+  { icon: Building2, title: "India Post", desc: "डाक और ट्रैकिंग", url: "https://www.indiapost.gov.in/" },
+  { icon: FileText, title: "EPFO / UAN", desc: "PF और पेंशन सेवाएँ", url: "https://www.epfindia.gov.in/" },
+  { icon: ShieldCheck, title: "Voter Services", desc: "मतदाता पंजीकरण और सेवाएँ", url: "https://voters.eci.gov.in/" },
+  { icon: Globe2, title: "Passport Seva", desc: "पासपोर्ट आवेदन और स्थिति", url: "https://www.passportindia.gov.in/" },
+  { icon: FileCheck2, title: "PAN Services", desc: "PAN जानकारी और आवेदन", url: "https://www.incometaxindia.gov.in/en/pan" }
 ];
 
 const helplineEntries = [
