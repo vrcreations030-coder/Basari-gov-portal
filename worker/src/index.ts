@@ -3,6 +3,7 @@ export interface Env {
   DB: D1Database;
   ENVIRONMENT: string;
   ALLOWED_ORIGIN: string;
+  PUBLIC_SITE_URL?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
 }
