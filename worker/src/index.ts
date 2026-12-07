@@ -240,8 +240,12 @@ export default {
         input[key] !== undefined && input[key] !== null && input[key] !== "" && readText(key, key === "article_body" ? 20000 : key === "summary" || key === "summary_hi" ? 1500 : key === "announcement_date" ? 10 : 240) === null
       )) return response({ error: "A text field is invalid or exceeds its limit" }, 400, origin);
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return response({ error: "Slug must use lowercase letters, numbers and single hyphens" }, 400, origin);
-      if (announcementDate && (!/^\d{4}-\d{2}-\d{2}$/.test(announcementDate) || new Date(announcementDate + "T00:00:00Z").toISOString().slice(0, 10) !== announcementDate)) {
-        return response({ error: "Announcement date must use YYYY-MM-DD" }, 400, origin);
+      if (announcementDate) {
+        const parsedDate = new Date(announcementDate + "T00:00:00Z");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(announcementDate) ||
+            !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== announcementDate) {
+          return response({ error: "Announcement date must be a real date in YYYY-MM-DD format" }, 400, origin);
+        }
       }
       let officialUrl: URL;
       try {
