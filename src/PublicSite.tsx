@@ -113,7 +113,7 @@ export default function PublicSite() {
   });
   const [language, setLanguage] = useState<Language>("hi");
   const [readerSize, setReaderSize] = useState<"normal" | "large" | "largest">(() => { try { const saved = localStorage.getItem("basari-reader-size"); return saved === "large" || saved === "largest" ? saved : "normal"; } catch { return "normal"; } });
-  const [query, setQuery] = useState(() => { try { return new URLSearchParams(window.location.search).get("q") ?? ""; } catch { return ""; } });
+  const [query, setQuery] = useState(() => { try { return new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("q") ?? ""; } catch { return ""; } });
   const [mobileMenu, setMobileMenu] = useState(false);
   const [publishedItems, setPublishedItems] = useState<PublishedItem[]>([]);
   const [contentLoading, setContentLoading] = useState(false);
@@ -124,7 +124,7 @@ export default function PublicSite() {
   const [departmentsLoading, setDepartmentsLoading] = useState(false);
   const [departmentsAvailable, setDepartmentsAvailable] = useState(false);
   const t = copy[language];
-  const routePath = window.location.pathname.replace(/\/+$/, "") || "/";
+  const routePath = (typeof window !== "undefined" ? window.location.pathname : "/").replace(/\/+$/, "") || "/";
   const routeContent: Record<string, { title: string; description: string; note: string }> = {
     "/yojana": { title: t.schemes, description: language === "hi" ? "योजनाओं की पात्रता, लाभ, आवश्यक दस्तावेज़ और आधिकारिक आवेदन प्रक्रिया।" : "Eligibility, benefits, required documents and official application steps.", note: t.empty },
     "/updates": { title: t.updates, description: language === "hi" ? "सरकारी भर्ती, परिणाम, नोटिस और घोषणाएँ।" : "Government recruitment, results, notices and announcements.", note: t.empty },
@@ -142,7 +142,7 @@ export default function PublicSite() {
   };
   const page = routeContent[routePath];
   const isSearchPage = routePath === "/search";
-  const searchTerm = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+  const searchTerm = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("q")?.trim() ?? "";
   const articleSlug = routePath.startsWith("/yojana/") || routePath.startsWith("/news/") ? routePath.split("/").filter(Boolean).at(-1) ?? "" : "";
   const routeRegion = routePath === "/state/madhya-pradesh" ? "MP" : routePath === "/state/uttar-pradesh" ? "UP" : routePath === "/central" ? "CENTRAL" : region;
   const isDepartmentRoute = routePath === "/departments" || routePath === "/central" || routePath.startsWith("/state/");
