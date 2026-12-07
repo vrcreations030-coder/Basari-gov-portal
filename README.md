@@ -81,11 +81,16 @@ npx wrangler d1 migrations apply basari-gov-portal --local
 
 Never paste Cloudflare API tokens or other secrets into chat or commit them to this repository.
 
-## Current build status
+## Current implementation status
 
-- Frontend admin foundation and Worker API skeleton are committed.
-- D1 migrations cover government organizations, sources, content, revisions, audit, alert subscribers, notification jobs, admin membership and source-check controls.
-- Official IGOD directory references are recorded as discovery-only. They do not authorize automated crawling; each source needs an individual policy and ownership review.
-- Admin role/permission matrix is defined. Cloudflare Access JWT verification and membership-enforced admin routes are not yet implemented.
-- Public pages now consume the published-only API when it is deployed; scheme/news detail templates and search are implemented.- Cloudflare Pages security headers, SPA routing, robots policy and favicon are included. The final sitemap is deferred until the production domain is known.- Source scanning, live weather/air-quality/metals data, messaging provider integrations and production deployment are not yet active.
-- GitHub Actions checks are being expanded to typecheck both the frontend and Worker.
+- Frontend: responsive Hindi/English public portal shell, state selection, published-only update lists, search, article routes, department directory views, citizen-service links and mobile navigation.
+- Worker API: health, public summary, verified department list, published-only content list/search/detail, and protected read-only admin identity/summary/source/department endpoints.
+- Admin security: Cloudflare Access JWT signature, issuer, audience and expiry verification; active D1 membership and role permission checks. The Access application, MFA policy, production variables and owner membership row still require account setup and live verification.
+- Database: D1 migrations cover government units, source registry, content, revisions, audit events, alert subscribers/preferences/jobs, admin membership and source-host controls.
+- Source discovery: IGOD references are recorded as discovery-only. No directory entry is automatically treated as permission to crawl; each source needs individual verification and terms/robots review.
+- Scanner: deliberately disabled until approved source records, hostname allowlists, redirect/DNS checks, per-host rate limits, response limits and SSRF-safe fetching are implemented.
+- Editorial workflow: the public API exposes only records with `published` status. There are no fabricated posts or placeholder activity metrics. Admin write/publish endpoints are not enabled.
+- Integrations not active: WhatsApp/Telegram delivery, AI provider, social publishing, live weather/AQI, gold/silver feeds and advertising accounts.
+- SEO: route metadata, robots policy, security headers and SPA fallback are present. Full prerendering/SSR and a production sitemap remain pending; do not claim full search-engine readiness yet.
+- Deployment: no production Pages project, Worker, D1 database or custom domain has been confirmed. See the launch checklist for the account-side steps.
+
