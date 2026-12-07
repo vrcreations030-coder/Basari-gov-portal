@@ -548,7 +548,7 @@ export default {
         input = parsed as Record<string, unknown>;
       } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
       if (Object.keys(input).some(key => !["decision", "notes"].includes(key)) ||
-          !["approve", "reject"].includes(input.decision) ||
+          (typeof input.decision !== "string" || !["approve", "reject"].includes(input.decision)) ||
           (input.notes !== undefined && input.notes !== null && (typeof input.notes !== "string" || input.notes.trim().length > 500))) {
         return response({ error: "Review decision or notes are invalid" }, 400, origin);
       }
