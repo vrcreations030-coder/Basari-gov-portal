@@ -258,3 +258,24 @@
 .public-shell[data-reader-size="large"] .route-content :is(h1,h2,h3) { line-height:1.4; }
 .public-shell[data-reader-size="largest"] .route-content :is(h1,h2,h3) { line-height:1.5; }
 @media(max-width:650px) { .reader-size-controls button { min-width:25px; min-height:29px; } .topline-right { gap:6px; } }
+
+
+/* Source-gated draft composer */
+.cc-editorial-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cc-editorial-head-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #35566b;background:#163246;color:#d7f2f0;border-radius:8px;padding:9px 12px;font:700 10px Manrope, sans-serif;cursor:pointer}
+.cc-editorial-head-actions button:disabled{opacity:.45;cursor:not-allowed}
+.cc-draft-message,.cc-draft-hint{border:1px solid #31534e;background:#122d2b;color:#a9e5d6;border-radius:8px;padding:11px 13px;font-size:10px;line-height:1.6;margin:12px 0}
+.cc-draft-hint{border-color:#594b2d;background:#2b2518;color:#e4d2a5}
+.cc-draft-form{display:grid;gap:13px;border:1px solid #29465c;background:#101f30;border-radius:12px;padding:17px;margin:14px 0}
+.cc-draft-form-head{display:flex;flex-direction:column;gap:5px}
+.cc-draft-form-head strong{font:700 13px Manrope;color:#e5f1f5}
+.cc-draft-form-head span{font-size:9px;line-height:1.5;color:#9db2c2}
+.cc-draft-form label{display:grid;gap:6px;color:#a8bdca;font-size:9px;font-weight:700}
+.cc-draft-form input,.cc-draft-form select,.cc-draft-form textarea{width:100%;min-width:0;border:1px solid #304b60;background:#0b1725;color:#e5f0f5;border-radius:7px;padding:10px;font:500 11px 'DM Sans',sans-serif}
+.cc-draft-form input:focus-visible,.cc-draft-form select:focus-visible,.cc-draft-form textarea:focus-visible{outline:2px solid #64bdb4;outline-offset:2px}
+.cc-draft-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.cc-draft-form-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.cc-draft-form-actions button{border:1px solid #35566b;background:#172b3e;color:#dce9ef;border-radius:7px;padding:9px 13px;font-size:10px;font-weight:700}
+.cc-draft-form-actions button[type="submit"]{background:#1b6962;border-color:#348f82;color:#f0fffb}
+.cc-draft-form-actions button:disabled{opacity:.5}
+@media(max-width:560px){.cc-editorial-head-actions{width:100%}.cc-editorial-head-actions button{flex:1}.cc-draft-grid{grid-template-columns:1fr}.cc-draft-form{padding:13px}}
