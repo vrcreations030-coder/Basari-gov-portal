@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "test:schema": "node scripts/check-schema.mjs"
+    "test:schema": "node scripts/check-schema.mjs",
+    "test:workflow-guards": "node scripts/check-workflow-guards.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241230.0",
