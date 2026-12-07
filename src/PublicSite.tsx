@@ -212,9 +212,20 @@ export default function PublicSite() {
     setMeta('meta[name="description"]', "content", description);
     setMeta('meta[property="og:title"]', "content", fullTitle);
     setMeta('meta[property="og:description"]', "content", description);
-    setMeta('meta[property="og:url"]', "content", window.location.origin + window.location.pathname);
+    const canonicalUrl = window.location.origin + window.location.pathname;
+    setMeta('meta[property="og:url"]', "content", canonicalUrl);
+    setMeta('meta[property="og:type"]', "content", articleItem ? "article" : "website");
+    setMeta('meta[name="twitter:card"]', "content", "summary");
+    setMeta('meta[name="robots"]', "content", isSearchPage ? "noindex,follow" : "index,follow");
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
     document.documentElement.lang = language;
-  }, [language, page, t.intro, articleItem]);
+  }, [language, page?.title, page?.description, t.intro, articleItem, isSearchPage]);
 
 
   const links = useMemo(() => [
