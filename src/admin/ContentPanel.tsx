@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, FileText, RefreshCw, Search, ShieldCheck } from "lucide-react";
-import { apiUrl } from "../api";
+import { apiUrl, safeExternalUrl } from "../api";
 
 type EditorialItem = {
   id: string;
@@ -90,7 +90,7 @@ export default function ContentPanel() {
         <h3>{item.title}</h3>{item.title_hi && item.title_hi !== item.title && <h4>{item.title_hi}</h4>}
         {(item.summary || item.summary_hi) && <p>{item.summary_hi || item.summary}</p>}
         <div className="cc-editorial-meta"><span>{item.department_name_en || item.department_name_hi || "Department not recorded"}</span><span>Updated: {item.updated_at}</span><span>Revisions: {item.revision_count}</span></div>
-        <div className="cc-editorial-actions">{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}<a href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a></div>
+        <div className="cc-editorial-actions">{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}{safeExternalUrl(item.official_source_url) && <a href={safeExternalUrl(item.official_source_url)!} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a>}</div>
       </article>)}</div><div className="cc-editorial-pagination"><button type="button" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button><span>Records {offset + (items.length ? 1 : 0)}–{offset + items.length}</span><button type="button" disabled={!hasMore} onClick={() => setOffset(value => value + 50)}>Next</button></div></>}
   </section>;
 }
