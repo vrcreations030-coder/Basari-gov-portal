@@ -31,7 +31,8 @@ npx wrangler d1 create basari-gov-portal
 - [ ] Set `ENVIRONMENT=production`.
 - [ ] Deploy from `worker/` using `npx wrangler deploy`.
 - [ ] Confirm `GET /api/health`, `GET /api/v1/summary`, `GET /api/v1/departments` and `GET /api/v1/content`.
-- [ ] Configure the Worker route for `/api/*` on the same custom domain, or configure a separate API hostname and matching frontend API base/CORS before launch.
+- [ ] For same-host routing, configure the Worker route for `/api/*` and leave Pages `VITE_API_BASE_URL` blank.
+- [ ] For a separate Worker hostname, set Pages build environment variable `VITE_API_BASE_URL` to the Worker HTTPS origin (no trailing slash), set Worker `ALLOWED_ORIGIN` to the exact Pages origin, and confirm the CSP in `public/_headers` allows that API hostname. The current CSP permits `*.workers.dev`; custom API domains must be added explicitly.
 - [ ] Never expose Cloudflare API tokens in GitHub source or browser code.
 
 ## 4. Protect the admin area
