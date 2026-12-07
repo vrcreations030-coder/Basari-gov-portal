@@ -43,6 +43,14 @@ Example:
 GET /api/v1/content/pm-kisan
 ```
 
+## Protected admin endpoints
+
+The following endpoints require a valid Cloudflare Access JWT, an active matching `admin_members` row, and the `dashboard:read` permission:
+- `GET /api/admin/me`: returns the authenticated administrator's own profile and server-resolved role.
+- `GET /api/admin/summary`: returns D1-backed department, content-status and source-health metrics.
+
+The Worker validates the JWT signature (RS256), issuer, audience and expiry against the Cloudflare Access signing keys. It resolves the stable Access subject and matching email against D1. Browser-supplied roles are never trusted. Configure Cloudflare Access in front of both `/admin*` and `/api/admin/*`; the Worker-side JWT check remains mandatory.
+
 ## Security and data integrity
 
 - Origin checks are not authentication. Admin APIs must use verified Cloudflare Access JWTs and active D1 membership before any privileged action.
