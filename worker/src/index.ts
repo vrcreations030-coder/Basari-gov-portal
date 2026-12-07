@@ -71,7 +71,7 @@ export default {
       return new Response(null, { status: 204, headers });
     }
 
-    if (request.method !== "GET") {
+    if (request.method !== "GET" && !(request.method === "POST" && url.pathname === "/api/admin/content")) {
       return response({ error: "Method not allowed" }, 405, origin);
     }
 
