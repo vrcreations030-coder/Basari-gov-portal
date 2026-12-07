@@ -47,6 +47,8 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Read-only admin identity and metrics endpoints: `GET /api/admin/me` and `GET /api/admin/summary` require `dashboard:read`.
 - Read-only source registry endpoint: `GET /api/admin/sources` requires `sources:read`.
 - Read-only department registry endpoint: `GET /api/admin/departments` requires `departments:read`.
+- Read-only editorial register endpoint: `GET /api/admin/content` requires `content:read`, validates status/type/search/pagination filters, and returns draft/review/published metadata without exposing write operations.
+- Admin Content Command screen consumes the protected endpoint, supports status/type/search filters, and links to public articles only when the record is published. It is read-only; edits, approvals and publishing remain disabled.
 - The Department Control screen uses these protected endpoints to show registry records; it cannot enable, edit or scan a source.
 - Admin frontend: fails closed until `/api/admin/me` confirms an active administrator.
 - Owner setup still required: set `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` as Worker variables, create the Cloudflare Access application, enforce MFA, and add the owner's Access subject/email as an active `super_admin` record.
