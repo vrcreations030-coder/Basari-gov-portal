@@ -45,7 +45,7 @@ export default function PublicSite() {
     try { const saved = localStorage.getItem("basari-region"); return saved === "CENTRAL" || saved === "MP" || saved === "UP" ? saved : "ALL"; } catch { return "ALL"; }
   });
   const [language, setLanguage] = useState<Language>("hi");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => { try { return new URLSearchParams(window.location.search).get("q") ?? ""; } catch { return ""; } });
   const [mobileMenu, setMobileMenu] = useState(false);
   const t = copy[language];
   const routePath = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -62,6 +62,8 @@ export default function PublicSite() {
     "/contact": { title: language === "hi" ? "संपर्क करें" : "Contact BASARI", description: language === "hi" ? "सुधार, स्रोत सत्यापन या वेबसाइट संबंधी सुझाव भेजें।" : "Send corrections, source-verification requests or website feedback.", note: "BASARI · Village Post Basari, District Chhatarpur, Madhya Pradesh 471105, India" }
   };
   const page = routeContent[routePath];
+  const isSearchPage = routePath === "/search";
+  const searchTerm = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
   useEffect(() => {
     const title = page?.title ?? (language === "hi" ? "BASARI | सरकारी जानकारी, एक जगह" : "BASARI | Government information, in one place");
     document.title = title + " | BASARI";
@@ -103,6 +105,13 @@ export default function PublicSite() {
         <p className="route-description">{page.description}</p>
         {routePath === "/citizen-services" ? <div className="service-grid route-services">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div> : <div className="route-empty"><ShieldCheck size={25}/><strong>{page.note}</strong><p>{t.emptySub}</p><small>VERIFIED CONTENT ONLY</small></div>}
         <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
+      </section> : isSearchPage ? <section className="route-content search-results-page">
+        <div className="route-breadcrumb"><a href="/">Home</a> / {language === "hi" ? "खोज परिणाम" : "Search results"}</div>
+        <span className="section-eyebrow">BASARI VERIFIED SEARCH</span>
+        <h1>{language === "hi" ? "खोज परिणाम" : "Search results"}</h1>
+        <p className="route-description">{language === "hi" ? "आपकी खोज:" : "Your search:"} <strong>{searchTerm || (language === "hi" ? "कोई शब्द नहीं दिया गया" : "No search term entered")}</strong></p>
+        <div className="route-empty"><ShieldCheck size={25}/><strong>{language === "hi" ? "अभी कोई सत्यापित प्रकाशित रिकॉर्ड उपलब्ध नहीं है।" : "No verified published records are available yet."}</strong><p>{language === "hi" ? "जैसे ही आधिकारिक स्रोतों से जानकारी जाँची और प्रकाशित होगी, वह यहाँ खोज में दिखाई देगी।" : "Search will show records here after they are checked against official sources and published."}</p><small>NO FABRICATED SEARCH RESULTS</small></div>
+        <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
       </section> : <>
       <section className="public-hero">
         <div className="hero-copy"><div className="hero-kicker"><span/> {t.strap}</div><h1>{t.title}<br/><em>{t.titleAccent}</em></h1><p>{t.intro}</p>
@@ -127,6 +136,13 @@ export default function PublicSite() {
       </section>
       <section className="public-section services-section"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL DESTINATIONS</span><h2>{t.quick}</h2></div><a href="/citizen-services/">{t.all} <ArrowRight size={15}/></a></div><div className="service-grid">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div></section>
 </>}    </main>
+    <nav className="public-bottom-nav" aria-label="Mobile navigation">
+      <a href="/">⌂<span>{language === "hi" ? "होम" : "Home"}</span></a>
+      <a href="/yojana/">▤<span>{language === "hi" ? "योजनाएँ" : "Schemes"}</span></a>
+      <a href="/updates/">◷<span>{language === "hi" ? "अपडेट" : "Updates"}</span></a>
+      <a href="/citizen-services/">▦<span>{language === "hi" ? "सेवाएँ" : "Services"}</span></a>
+      <a href="/departments/">☰<span>{language === "hi" ? "विभाग" : "Departments"}</span></a>
+    </nav>
     <footer className="public-footer"><div><a className="public-brand" href="/"><span className="public-brand-mark"><ShieldCheck size={22}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a><p>{t.footer}</p></div><div className="footer-address">Village Post Basari, District Chhatarpur,<br/>Madhya Pradesh 471105, India</div><div className="footer-disclaimer">{t.disclaimer}<br/><a href="/disclaimer/">Disclaimer</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></div></footer>
   </div>;
 }
