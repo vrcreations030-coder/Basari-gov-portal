@@ -54,7 +54,7 @@ export default function AdminCommandCenter(){
   {mobile&&<button className="cc-backdrop" aria-label="Close navigation" onClick={()=>setMobile(false)}/>}
   <aside className={"cc-sidebar "+(mobile?"cc-open":"")}>
    <div className="cc-brand"><div className="cc-brand-mark"><ShieldCheck size={23}/></div><div><b>BASARI</b><small>COMMAND CENTER <em>v3</em></small></div><button className="cc-icon cc-mobile-close" onClick={()=>setMobile(false)} aria-label="Close"><X size={18}/></button></div>
-   <div className="cc-workspace"><span>MASTER WORKSPACE</span><b><i/> Production blueprint</b></div>
+   <div className="cc-workspace"><span>MASTER WORKSPACE</span><b><i/> Pre-launch workspace</b></div>
    <nav className="cc-nav">{navGroups.map(group=><section key={group}><label>{group}</label>{modules.filter(m=>m.group===group).map(m=><button key={m.id} className={active===m.id?"cc-nav-item active":"cc-nav-item"} onClick={()=>go(m.id)}><m.icon size={17}/><span>{m.label}</span>{m.id==="overview"?<i className="cc-nav-live"/>:null}</button>)}</section>)}</nav>
    <div className="cc-sidebar-foot"><div className="cc-guard"><LockKeyhole size={17}/><div><b>Protected operations</b><small>Privileged actions stay locked until identity and permissions are verified.</small></div></div><div className="cc-user"><div className="cc-avatar">{(identity.display_name||identity.email).slice(0,1).toUpperCase()}</div><div><b>{identity.display_name||identity.email}</b><small>{identity.role.replace("_"," ")}</small></div><ChevronDown size={15}/></div></div>
   </aside>
