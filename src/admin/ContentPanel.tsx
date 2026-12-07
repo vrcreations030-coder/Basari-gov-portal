@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ExternalLink, FileText, History, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText, History, Plus, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { apiUrl, safeExternalUrl } from "../api";
 
 type RevisionRecord = { id: string; revision_number: number; change_summary: string | null; created_at: string };
 type RevisionPanelState = { open: boolean; status: "loading" | "ready" | "error"; revisions: RevisionRecord[]; message: string };
+type DraftSource = { id: string; source_name: string; source_url: string; enabled: number; terms_reviewed_at: string | null; robots_reviewed_at: string | null; department_name: string };
 
 type EditorialItem = {
   id: string;
@@ -44,6 +45,55 @@ export default function ContentPanel() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [revisionPanels, setRevisionPanels] = useState<Record<string, RevisionPanelState>>({});
+  const [sources, setSources] = useState<DraftSource[]>([]);
+  const [draftOpen, setDraftOpen] = useState(false);
+  const [draftSaving, setDraftSaving] = useState(false);
+  const [draftMessage, setDraftMessage] = useState("");
+  const [draft, setDraft] = useState({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", official_source_url: "", announcement_date: "" });
+  const eligibleSources = sources.filter(source => source.enabled === 1 && source.terms_reviewed_at && source.robots_reviewed_at);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(apiUrl("/api/admin/sources"), { signal: controller.signal, headers: { Accept: "application/json" } })
+      .then(async response => {
+        if (!response.ok) throw new Error("Reviewed source registry is unavailable.");
+        return response.json() as Promise<{ sources?: DraftSource[] }>;
+      })
+      .then(data => setSources(Array.isArray(data.sources) ? data.sources : []))
+      .catch(() => { if (!controller.signal.aborted) setSources([]); });
+    return () => controller.abort();
+  }, [refresh]);
+
+  async function createDraft(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (draftSaving) return;
+    setDraftSaving(true);
+    setDraftMessage("");
+    try {
+      const response = await fetch(apiUrl("/api/admin/content"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          ...draft,
+          title_hi: draft.title_hi || null,
+          summary: draft.summary || null,
+          announcement_date: draft.announcement_date || null
+        })
+      });
+      const data = await response.json() as { item?: { slug: string }; error?: string };
+      if (!response.ok) throw new Error(data.error || "Draft could not be created.");
+      setDraftMessage("Draft created. It is not published and requires review.");
+      setDraftOpen(false);
+      setDraft({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", official_source_url: "", announcement_date: "" });
+      setStatus("drafted");
+      setOffset(0);
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setDraftMessage(error instanceof Error ? error.message : "Draft could not be created.");
+    } finally {
+      setDraftSaving(false);
+    }
+  }
 
   async function toggleRevisionHistory(contentId: string) {
     const current = revisionPanels[contentId];
@@ -104,9 +154,27 @@ export default function ContentPanel() {
 
   return <section className="cc-editorial">
     <div className="cc-editorial-head">
-      <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Read-only view of drafts, reviews and published records. No edit or publish action is exposed here.</p></div>
-      <button onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button>
+      <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Draft creation is limited to reviewed official sources. Review and publishing controls remain disabled.</p></div>
+      <div className="cc-editorial-head-actions"><button type="button" onClick={() => setDraftOpen(value => !value)} disabled={eligibleSources.length === 0}><Plus size={14}/> Create draft</button><button type="button" onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button></div>
     </div>
+    {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}
+    {draftOpen && <form className="cc-draft-form" onSubmit={createDraft}>
+      <div className="cc-draft-form-head"><strong>New unpublished draft</strong><span>All drafts start as high-risk and require independent review.</span></div>
+      <label>Reviewed official source<select required value={draft.source_id} onChange={event => {
+        const selected = eligibleSources.find(source => source.id === event.target.value);
+        setDraft(value => ({ ...value, source_id: event.target.value, official_source_url: selected?.source_url ?? "" }));
+      }}><option value="">Choose a reviewed source</option>{eligibleSources.map(source => <option key={source.id} value={source.id}>{source.source_name} · {source.department_name}</option>)}</select></label>
+      <div className="cc-draft-grid">
+        <label>Content type<select value={draft.content_type} onChange={event => setDraft(value => ({ ...value, content_type: event.target.value }))}>{types.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
+        <label>Announcement date<input type="date" value={draft.announcement_date} onChange={event => setDraft(value => ({ ...value, announcement_date: event.target.value }))}/></label>
+        <label>English title<input required maxLength={240} value={draft.title} onChange={event => setDraft(value => ({ ...value, title: event.target.value }))}/></label>
+        <label>Hindi title<input maxLength={240} value={draft.title_hi} onChange={event => setDraft(value => ({ ...value, title_hi: event.target.value }))}/></label>
+        <label>URL slug<input required maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={draft.slug} onChange={event => setDraft(value => ({ ...value, slug: event.target.value }))}/></label>
+        <label>Official source URL<input required type="url" value={draft.official_source_url} onChange={event => setDraft(value => ({ ...value, official_source_url: event.target.value }))}/></label>
+      </div>
+      <label>Summary<textarea maxLength={1500} rows={3} value={draft.summary} onChange={event => setDraft(value => ({ ...value, summary: event.target.value }))}/></label>
+      <div className="cc-draft-form-actions"><button type="button" onClick={() => setDraftOpen(false)} disabled={draftSaving}>Cancel</button><button type="submit" disabled={draftSaving || eligibleSources.length === 0}>{draftSaving ? "Saving…" : "Save unpublished draft"}</button></div>
+    </form>}
     <form className="cc-editorial-filters" onSubmit={event => { event.preventDefault(); setAppliedQuery(query.trim()); setOffset(0); }}>
       <label><span>Status</span><select value={status} onChange={event => { setStatus(event.target.value); setOffset(0); }}><option value="ALL">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
       <label><span>Content type</span><select value={type} onChange={event => { setType(event.target.value); setOffset(0); }}><option value="ALL">All types</option>{types.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
