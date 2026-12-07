@@ -101,13 +101,13 @@ export default {
           ORDER BY COALESCE(c.last_updated_at, c.first_published_at) DESC
           LIMIT 50000
         `).all<{ slug: string; content_type: string; last_updated_at: string | null }>();
-        const basePath = site.pathname.replace(/\\/+$/, "");
+        const basePath = site.pathname.replace(/\/+$/, "");
         const escapeXml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
         const entries = (rows.results ?? []).flatMap(item => {
           if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)) return [];
           const route = item.content_type === "scheme" ? "/yojana/" : "/news/";
           const loc = escapeXml(site.origin + basePath + route + item.slug + "/");
-          const lastmod = item.last_updated_at && /^\\d{4}-\\d{2}-\\d{2}/.test(item.last_updated_at)
+          const lastmod = item.last_updated_at && /^\d{4}-\d{2}-\d{2}/.test(item.last_updated_at)
             ? `<lastmod>${escapeXml(item.last_updated_at.slice(0, 10))}</lastmod>` : "";
           return [`<url><loc>${loc}</loc>${lastmod}</url>`];
         });
@@ -117,7 +117,7 @@ export default {
           ...entries,
           '</urlset>',
           ""
-        ].join("\\n");
+        ].join("\n");
         return new Response(xml, {
           status: 200,
           headers: {
