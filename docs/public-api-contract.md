@@ -1,0 +1,42 @@
+# Public API contract
+
+Base path: `/api/v1`
+
+All responses are JSON. The Worker currently exposes read-only GET endpoints; it does not accept public writes.
+
+## GET /summary
+
+Returns aggregate counts for active government units, content grouped by status, and sources grouped by health status. Requires the D1 schema to be applied. Returns HTTP 503 with `database_not_configured` when D1 is not ready.
+
+## GET /departments
+
+Optional query parameters:
+- `level`: `central` or `state`
+- `state`: `MP` or `UP`
+
+Returns active directory records only. The API does not invent missing department records; an empty array is a valid result before the official registry import.
+
+## GET /content
+
+Returns **published items only**. Draft, detected, rejected, archived, and approval-pending records are never exposed by this endpoint.
+
+Optional query parameters:
+- `region`: `CENTRAL`, `MP`, or `UP`
+- `type`: `scheme`, `recruitment`, `result`, `notice`, `news`, `service_update`, or `other`
+- `limit`: integer from 1 to 50; defaults to 20
+- `offset`: integer from 0 to 10000; defaults to 0
+
+The response includes publication/update dates, department names, and the official source URL. The official source URL is a reference for readers; the portal must not imply that the portal itself is a government application service.
+
+Example:
+```http
+GET /api/v1/content?region=MP&type=scheme&limit=20&offset=0
+```
+
+## Security and data integrity
+
+- Origin checks are not authentication. Admin APIs must use verified Cloudflare Access JWTs and active D1 membership before any privileged action.
+- Do not add write endpoints until authentication, RBAC, CSRF/origin strategy, validation, audit logging, and abuse controls are implemented.
+- Only records with `status = 'published'` are eligible for public content output.
+- Never treat an empty registry as proof that no government department or scheme exists.
+- Do not publish a source URL or factual claim until its official source and current status have been verified.
