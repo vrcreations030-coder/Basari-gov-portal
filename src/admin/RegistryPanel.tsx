@@ -194,7 +194,7 @@ export default function RegistryPanel() {
           <label>Hindi name<input maxLength={180} value={departmentCandidate.name_hi} onChange={event => setDepartmentCandidate(value => ({ ...value, name_hi: event.target.value }))}/></label>
           <label>Official HTTPS website<input required type="url" maxLength={2048} value={departmentCandidate.official_url} onChange={event => setDepartmentCandidate(value => ({ ...value, official_url: event.target.value }))}/></label>
         </div>
-        <p>Only HTTPS .gov.in / .nic.in websites are accepted. This creates a pending record, not a verified department.</p>
+        <p>A public HTTPS website is required. Verification evidence must come from an official .gov.in / .nic.in directory or department page. This creates a pending record, not a verified department.</p>
         <div className="cc-draft-form-actions"><button type="button" disabled={departmentCandidateSaving} onClick={() => setDepartmentCandidateOpen(false)}>Cancel</button><button type="submit" disabled={departmentCandidateSaving}>{departmentCandidateSaving ? "Saving…" : "Save pending department"}</button></div>
       </form>}
     </div>}
