@@ -37,6 +37,7 @@ export async function authenticateAdmin(request: Request, env: AdminAuthEnv): Pr
 
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!token) return { ok: false, status: 401, error: "Authentication required" };
+  if (token.length > 8192) return { ok: false, status: 401, error: "Access identity token is invalid" };
 
   let payload: import("jose").JWTPayload;
   try {
@@ -55,8 +56,10 @@ export async function authenticateAdmin(request: Request, env: AdminAuthEnv): Pr
     return { ok: false, status: 401, error: "Access identity could not be verified" };
   }
 
-  if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
-    return { ok: false, status: 401, error: "Required identity claims are missing" };
+  if (typeof payload.sub !== "string" || payload.sub.length < 1 || payload.sub.length > 256 ||
+      typeof payload.email !== "string" || payload.email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+    return { ok: false, status: 401, error: "Required identity claims are invalid" };
   }
 
   let admin: ActiveAdmin | null;
