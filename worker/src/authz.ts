@@ -12,6 +12,7 @@ export type AdminRole = typeof ADMIN_ROLES[number];
 export const PERMISSIONS = [
   "dashboard:read",
   "departments:read",
+  "departments:manage",
   "sources:read",
   "sources:manage",
   "content:read",
