@@ -36,7 +36,7 @@ For every department or agency:
 4. Record source type, canonical URL, expected scan interval and responsible unit.
 5. Review terms of use, robots policy, rate limits and whether automated access is permitted.
 6. Store a screenshot or source metadata snapshot for audit when appropriate.
-7. Start with `enabled = 0`; an administrator must approve the source before scheduled scanning.
+7. Register new source candidates with `enabled = 0`; the current admin interface only records disabled candidates. Terms/robots review and a separate approval action must be implemented and completed before any source can be enabled for scanning.
 8. Record last check, HTTP status, last success, next check and source health.
 9. Verify official apply URLs separately before publishing any citizen-facing post.
 
