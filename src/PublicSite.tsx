@@ -220,11 +220,11 @@ export default function PublicSite() {
       <section className="public-section services-section"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL DESTINATIONS</span><h2>{t.quick}</h2></div><a href="/citizen-services/">{t.all} <ArrowRight size={15}/></a></div><div className="service-grid">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div></section>
 </>}    </main>
     <nav className="public-bottom-nav" aria-label="Mobile navigation">
-      <a href="/">⌂<span>{language === "hi" ? "होम" : "Home"}</span></a>
-      <a href="/yojana/">▤<span>{language === "hi" ? "योजनाएँ" : "Schemes"}</span></a>
-      <a href="/updates/">◷<span>{language === "hi" ? "अपडेट" : "Updates"}</span></a>
-      <a href="/citizen-services/">▦<span>{language === "hi" ? "सेवाएँ" : "Services"}</span></a>
-      <a href="/departments/">☰<span>{language === "hi" ? "विभाग" : "Departments"}</span></a>
+      <a href="/"><Home size={17}/><span>{language === "hi" ? "होम" : "Home"}</span></a>
+      <a href="/yojana/"><BookOpen size={17}/><span>{language === "hi" ? "योजनाएँ" : "Schemes"}</span></a>
+      <a href="/updates/"><Activity size={17}/><span>{language === "hi" ? "अपडेट" : "Updates"}</span></a>
+      <a href="/citizen-services/"><Smartphone size={17}/><span>{language === "hi" ? "सेवाएँ" : "Services"}</span></a>
+      <button type="button" onClick={() => setMobileMenu(value => !value)} aria-expanded={mobileMenu}><Menu size={17}/><span>{language === "hi" ? "मेनू" : "Menu"}</span></button>
     </nav>
     <footer className="public-footer"><div><a className="public-brand" href="/"><span className="public-brand-mark"><ShieldCheck size={22}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a><p>{t.footer}</p></div><div className="footer-address">Village Post Basari, District Chhatarpur,<br/>Madhya Pradesh 471105, India</div><div className="footer-disclaimer">{t.disclaimer}<br/><a href="/disclaimer/">Disclaimer</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></div></footer>
   </div>;
