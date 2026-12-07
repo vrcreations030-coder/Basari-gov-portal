@@ -36,10 +36,13 @@ npx wrangler d1 create basari-gov-portal
 
 ## 4. Protect the admin area
 
-- [ ] Create a Cloudflare Access self-hosted application for the production hostname and path `/admin*`.
+- [ ] Create a Cloudflare Access self-hosted application for the production hostname and path `/admin*`; also protect `/api/admin/*`.
 - [ ] Allow only the owner's identity; enable MFA.
-- [ ] Confirm unauthenticated visitors cannot open `/admin`.
-- [ ] Do not enable admin write APIs until Worker-side Access JWT signature, issuer, audience, expiry and active D1 membership checks are implemented.
+- [ ] Set Worker variables `CF_ACCESS_TEAM_DOMAIN` (team hostname only, e.g. `team.cloudflareaccess.com`) and `CF_ACCESS_AUD` (the Access application's audience tag).
+- [ ] Insert the owner's exact Cloudflare Access subject and matching email into `admin_members` with role `super_admin` and status `active`; never guess the subject.
+- [ ] Confirm unauthenticated visitors cannot open `/admin` or `/api/admin/*`.
+- [ ] Verify `GET /api/admin/me` and `GET /api/admin/summary` succeed only for an active member with the required permission.
+- [ ] Admin write APIs remain disabled until separate action-level authorization, validation, audit and abuse controls are implemented.
 
 ## 5. Before announcing the portal
 
