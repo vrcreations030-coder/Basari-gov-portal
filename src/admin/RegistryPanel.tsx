@@ -122,7 +122,7 @@ export default function RegistryPanel() {
   const rows = mode === "sources" ? sources : departments;
   return <section className="cc-registry">
     <div className="cc-registry-head">
-      <div><span>PROTECTED DATABASE VIEW</span><h2>Official registry monitor</h2><p>Read-only operational records. No source is enabled or modified from this screen.</p></div>
+      <div><span>PROTECTED DATABASE VIEW</span><h2>Official registry monitor</h2><p>Protected registry records. Super Admin can add candidates and record policy reviews; sources remain disabled.</p></div>
       <button onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button>
     </div>
     {policyMessage && <p className="cc-draft-message" role="status">{policyMessage}</p>}
