@@ -29,6 +29,7 @@ npx wrangler d1 create basari-gov-portal
 ## 3. Deploy the API
 
 - [ ] Set `ALLOWED_ORIGIN` to the exact production Pages/custom-domain origin (scheme + hostname, no trailing slash).
+- [ ] Set Worker variable `PUBLIC_SITE_URL` to the exact canonical HTTPS public-site URL (including any base path, without query/fragment). This enables `GET /api/v1/sitemap.xml`, which lists currently published article URLs; it returns 503 until configured.
 - [ ] Set `ENVIRONMENT=production`.
 - [ ] Deploy from `worker/` using `npx wrangler deploy`.
 - [ ] Confirm `GET /api/health`, `GET /api/v1/summary`, `GET /api/v1/departments` and `GET /api/v1/content`.
@@ -51,7 +52,8 @@ npx wrangler d1 create basari-gov-portal
 
 - [ ] Confirm homepage, mobile navigation, language toggle, search, category pages and official links.
 - [ ] Confirm there are no invented live metrics or unverified scheme/job records.
-- [ ] Open `/sitemap.xml` after deployment and submit it to Search Console/Bing Webmaster. The build-time sitemap currently lists stable public routes; dynamic article URLs still need a published-content sitemap endpoint/feed.
+- [ ] Open `/sitemap.xml` after deployment and submit it to Search Console/Bing Webmaster for stable public routes.
+- [ ] Open `/api/v1/sitemap.xml` on the API origin (or same-host `/api/v1/sitemap.xml`) and submit it separately; it lists published article URLs and refreshes from D1. It requires `PUBLIC_SITE_URL` and a working D1 database.
 - [ ] Review disclaimer, privacy, contact and corrections process.
 - [ ] Verify Cloudflare WAF, rate limits, backup/export and restore process.
 - [ ] Add Search Console/Bing Webmaster verification after domain control is established.
@@ -59,7 +61,7 @@ npx wrangler d1 create basari-gov-portal
 ## Important current limitations
 
 - No Cloudflare D1 database has been provisioned in this repository's deployment configuration.
-- No production domain/Pages hostname has been confirmed in source control; `SITE_URL` must be set in the Pages build environment before a sitemap is emitted.
+- No production domain/Pages hostname has been confirmed in source control; `SITE_URL` must be set in the Pages build environment before a static sitemap is emitted, and Worker `PUBLIC_SITE_URL` must be set for the published-article sitemap.
 - Public routes are currently client-rendered by the Vite SPA. Route-specific metadata is updated in the browser, but server-side rendering/static prerendering is not yet implemented; do not treat the current metadata or sitemap as a substitute for prerendering.
 - No official department or content records have been imported into D1.
 - Source scanning is deliberately disabled pending per-source terms/robots review and SSRF-safe fetching.
