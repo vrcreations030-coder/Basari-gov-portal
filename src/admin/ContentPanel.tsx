@@ -55,10 +55,10 @@ export default function ContentPanel() {
       if (!response.ok) throw new Error(response.status === 403
         ? "Your administrator role does not have permission to read editorial records."
         : "Editorial records are unavailable. Check D1 and your administrator access.");
-      return response.json() as Promise<{ items?: EditorialItem[]; pagination?: { returned?: number } }>;
+      return response.json() as Promise<{ items?: EditorialItem[]; pagination?: { returned?: number; has_more?: boolean } }>;
     }).then(data => {
       setItems(Array.isArray(data.items) ? data.items : []);
-      setHasMore((data.pagination?.returned ?? 0) === 50);
+      setHasMore(data.pagination?.has_more === true);
       setMessage("");
       setState("ready");
     }).catch(error => {
