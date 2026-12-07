@@ -476,7 +476,11 @@ export default {
       try {
         const rows = await env.DB.prepare(`
           SELECT id, level, state_code, unit_type, name_en, name_hi, official_url,
-                 verification_status, is_active
+                 verification_status, is_active,
+                 (SELECT v.evidence_url FROM government_unit_verifications v WHERE v.unit_id=government_units.id ORDER BY v.verified_at DESC LIMIT 1) AS verification_evidence_url,
+                 (SELECT v.verification_notes FROM government_unit_verifications v WHERE v.unit_id=government_units.id ORDER BY v.verified_at DESC LIMIT 1) AS verification_notes,
+                 (SELECT v.verified_at FROM government_unit_verifications v WHERE v.unit_id=government_units.id ORDER BY v.verified_at DESC LIMIT 1) AS verified_at,
+                 (SELECT a.email FROM government_unit_verifications v JOIN admin_members a ON a.id=v.verifier_id WHERE v.unit_id=government_units.id ORDER BY v.verified_at DESC LIMIT 1) AS verified_by_email
           FROM government_units
           ORDER BY level, state_code, unit_type, name_en
           LIMIT 500
