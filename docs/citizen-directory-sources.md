@@ -27,6 +27,16 @@ This register records the official destinations used by the public helpline and 
 | BHIM | NPCI | https://www.bhimupi.org.in/ |
 | Mission Shakti | Ministry of Women and Child Development | https://missionshakti.wcd.gov.in/ |
 
+
+## Additional citizen service destinations
+
+| Service | Official destination | Source note |
+|---|---|---|
+| EPFO member and pension services | https://www.epfindia.gov.in/ | EPFO's official website; use its own employee/member navigation for UAN and claims. |
+| Voter services | https://voters.eci.gov.in/ | Election Commission of India Voters' Service Portal. |
+| Passport Seva | https://www.passportindia.gov.in/ | Ministry of External Affairs passport services. |
+| PAN information and application routes | https://www.incometaxindia.gov.in/en/pan | Income Tax Department explains PAN and links to authorized service providers; do not send users to unofficial PAN agents. |
+
 ## Editorial and safety controls
 
 - Show official-source links next to every helpline or app entry.
