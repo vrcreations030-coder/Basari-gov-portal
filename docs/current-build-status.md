@@ -1,0 +1,49 @@
+# BASARI Government Portal — build status
+
+Last updated: 2026-12-07
+
+This document separates committed application code from account setup, live data onboarding and integrations that are not yet active.
+
+## Built in the repository
+
+- Responsive bilingual public portal shell for Central Government, Madhya Pradesh and Uttar Pradesh.
+- Static prerendering for 14 stable public routes, route metadata, canonical URLs, robots rules, static sitemap generation and `llms.txt`.
+- Public published-content APIs, article detail API and dynamic published-content sitemap endpoint.
+- Admin identity gate with Cloudflare Access JWT verification, D1 membership lookup and role-based permissions.
+- Admin dashboard metrics that count only verified active departments.
+- Protected department registry with pending candidate creation and human evidence-backed verification.
+- Protected source registry with disabled candidate creation and human-attested terms/robots policy review.
+- Source candidates remain disabled; reviewed disabled sources can be used for manual draft creation.
+- Source-gated draft creation, revision-checked editing, previous-version snapshots and audit records.
+- Independent approve/reject decisions. Reviewer must differ from the draft creator.
+- Guarded publication. Publisher must differ from the approving reviewer; article body and a future next-review date are required.
+- Protected notification queue monitor. It does not expose phone numbers or send messages.
+- SEO command checks robots.txt, static sitemap, llms.txt and the published-content sitemap.
+- CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck and migration-to-canonical-schema consistency.
+
+## Database migrations
+
+The ordered D1 migration set currently runs from `0001_initial.sql` through `0008_department_verifications.sql`. The canonical `worker/schema.sql` is checked against migration table, index and added-column declarations in CI.
+
+## Not activated yet
+
+- No Cloudflare Pages project, Worker deployment, D1 database or production domain is connected.
+- No government department records or content records have been imported into a production D1 database.
+- No source scanner, scheduled source fetching, PDF extraction or automatic AI research is active. This is intentional until safe outbound networking, DNS/SSRF protections, redirect checks, MIME/size limits, per-host quotas and parser isolation are implemented and tested.
+- No source can be enabled from the admin UI.
+- No WhatsApp/Telegram/social delivery provider is connected. Queue monitor is read-only; OTP, consent, STOP handling, templates and webhooks are not active.
+- No AI provider, weather/AQI, gold/silver feeds, Search Console/Bing account, advertising network or affiliate partner is connected.
+- No admin-member management UI exists. The first owner account and any additional reviewer/publisher identities must be provisioned through a controlled D1 process after Access is configured.
+
+## Production gates
+
+1. Create Pages, Worker and D1 resources; apply all migrations.
+2. Set exact production origins and Worker variables; deploy and verify API routes.
+3. Configure Cloudflare Access and MFA; add the owner's exact Access subject as active `super_admin`.
+4. Add distinct reviewer and publisher identities before publishing. A single administrator cannot approve and publish the same article.
+5. Onboard departments as pending candidates, verify each against official government evidence, add source candidates, and manually review terms/robots policies.
+6. Keep all source scanning disabled until the SSRF-safe fetcher and source-policy enforcement are complete.
+7. Connect paid or third-party services only after explicit owner approval and provider-specific security review.
+8. Run backup/restore, access-control, mobile UI and public content checks before announcing the portal.
+
+The repository must not be described as a fully operational live government-information service until these production gates have been completed and tested. BASARI is an independent information publisher, not a government department or official government website.
