@@ -74,7 +74,7 @@ export default {
     if (request.method !== "GET" && request.method !== "POST" && request.method !== "PUT") {
       return response({ error: "Method not allowed" }, 405, origin);
     }
-    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources"].includes(url.pathname) && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}\/(review|publish)$/.test(url.pathname)) {
+    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources"].includes(url.pathname) && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}\/(review|publish)$/.test(url.pathname) && !/^\/api\/admin\/sources\/[A-Za-z0-9_-]{1,128}\/policy-review$/.test(url.pathname)) {
       return response({ error: "Method not allowed" }, 405, origin);
     }
     if (request.method === "PUT" && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}$/.test(url.pathname)) {
@@ -230,6 +230,79 @@ export default {
         return response({ source: { id, source_name: input.source_name.trim(), source_type: input.source_type, source_url: sourceUrl.toString(), enabled: 0, health_status: "pending", terms_reviewed_at: null, robots_reviewed_at: null } }, 201, origin);
       } catch {
         return response({ error: "Source candidate could not be saved; the URL may already be registered" }, 409, origin);
+      }
+    }
+
+    const sourceReviewMatch = url.pathname.match(/^\/api\/admin\/sources\/([A-Za-z0-9_-]{1,128})\/policy-review$/);
+    if (sourceReviewMatch && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return response({ error: "Content-Type must be application/json" }, 415, origin);
+      const auth = await requireAdminPermission(request, env, "sources:manage");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 4096) return response({ error: "Policy review payload is too large" }, 413, origin);
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 4096) { await reader.cancel(); return response({ error: "Policy review payload is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+      } catch { return response({ error: "Policy review payload could not be read" }, 400, origin); }
+      let input: Record<string, unknown>;
+      try {
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+      const allowed = new Set(["terms_url", "robots_url", "access_allowed", "robots_allows_automation", "notes"]);
+      if (Object.keys(input).some(key => !allowed.has(key)) ||
+          typeof input.terms_url !== "string" || input.terms_url.length > 2048 ||
+          typeof input.robots_url !== "string" || input.robots_url.length > 2048 ||
+          typeof input.access_allowed !== "boolean" || typeof input.robots_allows_automation !== "boolean" ||
+          typeof input.notes !== "string" || input.notes.trim().length < 20 || input.notes.trim().length > 1000) {
+        return response({ error: "Policy URLs, both review decisions and a 20–1000 character review note are required" }, 400, origin);
+      }
+      const source = await env.DB.prepare("SELECT id, source_url, enabled FROM source_registry WHERE id=? LIMIT 1")
+        .bind(sourceReviewMatch[1]).first<{ id: string; source_url: string; enabled: number }>();
+      if (!source) return response({ error: "Source candidate not found" }, 404, origin);
+      if (source.enabled === 1) return response({ error: "An enabled source cannot be re-reviewed through candidate onboarding" }, 409, origin);
+      let base: URL, terms: URL, robots: URL;
+      try {
+        base = new URL(source.source_url);
+        terms = new URL(input.terms_url);
+        robots = new URL(input.robots_url);
+        if (base.protocol !== "https:" || terms.protocol !== "https:" || robots.protocol !== "https:" ||
+            base.username || base.password || terms.username || terms.password || robots.username || robots.password ||
+            base.port || terms.port || robots.port || terms.hostname.toLowerCase() !== base.hostname.toLowerCase() ||
+            terms.hostname.toLowerCase() !== base.hostname.toLowerCase() ||
+            robots.hostname.toLowerCase() !== base.hostname.toLowerCase() ||
+            robots.pathname !== "/robots.txt" || robots.search || robots.hash || terms.hash) throw new Error("Policy URL mismatch");
+      } catch { return response({ error: "Terms and robots URLs must be HTTPS pages on the exact source hostname; robots URL must be /robots.txt" }, 400, origin); }
+      const policyId = crypto.randomUUID();
+      const auditId = crypto.randomUUID();
+      const permitted = input.access_allowed === true && input.robots_allows_automation === true;
+      try {
+        const results = await env.DB.batch([
+          env.DB.prepare("INSERT INTO source_policy_reviews (id,source_id,reviewer_id,terms_url,robots_url,access_allowed,robots_allows_automation,review_notes) VALUES (?,?,?,?,?,?,?,?)")
+            .bind(policyId, source.id, auth.admin.id, terms.toString(), robots.toString(), input.access_allowed ? 1 : 0, input.robots_allows_automation ? 1 : 0, input.notes.trim()),
+          env.DB.prepare("UPDATE source_registry SET terms_reviewed_at=?, robots_reviewed_at=?, enabled=0, health_status='pending', updated_at=CURRENT_TIMESTAMP WHERE id=?")
+            .bind(permitted ? new Date().toISOString() : null, permitted ? new Date().toISOString() : null, source.id),
+          env.DB.prepare("INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) VALUES (?,?, 'source.policy_reviewed','source',?,?)")
+            .bind(auditId, auth.admin.id, source.id, JSON.stringify({ outcome: permitted ? "manual_review_passed_scanning_disabled" : "policy_blocked", reason_code: permitted ? "policy_review_recorded" : "automation_not_permitted" }))
+        ]);
+        if ((results[0]?.meta.changes ?? 0) !== 1 || (results[1]?.meta.changes ?? 0) !== 1) return response({ error: "Source policy review could not be recorded" }, 409, origin);
+        return response({ id: policyId, policy_reviewed: permitted, enabled: 0, scanning_enabled: false }, 201, origin);
+      } catch {
+        return response({ error: "Source policy review could not be saved" }, 503, origin);
       }
     }
 
