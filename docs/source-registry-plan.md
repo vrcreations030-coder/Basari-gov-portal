@@ -30,15 +30,16 @@ Do not add ministry and department totals together as if they were the same orga
 ## Source onboarding checklist
 
 For every department or agency:
-1. Capture its official display name in English and Hindi where available.
-2. Resolve the canonical official website from IGOD and cross-check the state/central portal.
-3. Identify announcement pages, press release pages, recruitment notices, scheme pages, RSS feeds or documented APIs.
-4. Record source type, canonical URL, expected scan interval and responsible unit.
-5. Review terms of use, robots policy, rate limits and whether automated access is permitted.
-6. Store a screenshot or source metadata snapshot for audit when appropriate.
-7. Register new source candidates with `enabled = 0`. A super-admin can record the terms page, robots.txt URL, explicit access/robots decisions and evidence notes. This is a human attestation, not an automated legal determination. It records review timestamps but keeps `enabled = 0`; manual draft authoring may use the reviewed source, but no fetch or scan starts.
-8. Record last check, HTTP status, last success, next check and source health.
-9. Verify official apply URLs separately before publishing any citizen-facing post.
+1. Add a pending department candidate through the protected admin registry; capture its official display name in English and Hindi where available.
+2. Verify the official display name and canonical website against an HTTPS government directory or the relevant department portal; store the evidence URL and human review notes before marking the unit verified.
+3. Resolve the canonical official website from IGOD and cross-check the state/central portal.
+4. Identify announcement pages, press release pages, recruitment notices, scheme pages, RSS feeds or documented APIs.
+5. Record source type, canonical URL, expected scan interval and responsible unit.
+6. Review terms of use, robots policy, rate limits and whether automated access is permitted.
+7. Store a screenshot or source metadata snapshot for audit when appropriate.
+8. Register new source candidates with `enabled = 0`. A super-admin can record the terms page, robots.txt URL, explicit access/robots decisions and evidence notes. This is a human attestation, not an automated legal determination. It records review timestamps but keeps `enabled = 0`; manual draft authoring may use the reviewed source, but no fetch or scan starts.
+9. Record last check, HTTP status, last success, next check and source health.
+10. Verify official apply URLs separately before publishing any citizen-facing post.
 
 ## Ingestion safety requirements
 
