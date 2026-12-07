@@ -28,9 +28,10 @@ function escapeHtml(value) {
 }
 function setMeta(html, attribute, key, value) {
   const escaped = escapeHtml(value);
-  const pattern = new RegExp("<meta(?=[^>]*" + attribute + "=[\\"']" + key + "[\\"'])[^>]*>", "i");
+  const tags = [...html.matchAll(/<meta\b[^>]*>/gi)];
+  const existing = tags.find(([tag]) => tag.includes(attribute + '="' + key + '"') || tag.includes(attribute + "=\'" + key + "\'"));
   const tag = '<meta ' + attribute + '="' + key + '" content="' + escaped + '" />';
-  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\n  </head>");
+  return existing ? html.replace(existing[0], tag) : html.replace("</head>", "    " + tag + "\n  </head>");
 }
 
 let canonicalBase = null;
