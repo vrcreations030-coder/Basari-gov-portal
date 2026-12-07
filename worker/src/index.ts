@@ -628,6 +628,20 @@ export default {
       const nextDate = new Date(nextReview + "T00:00:00Z");
       if (!Number.isFinite(nextDate.getTime()) || nextDate.toISOString().slice(0, 10) !== nextReview ||
           nextReview <= new Date().toISOString().slice(0, 10)) return response({ error: "Next review date must be a valid future date" }, 400, origin);
+      const existing = await env.DB.prepare(`
+        SELECT c.status, c.official_source_url, s.source_url
+        FROM content_items c JOIN source_registry s ON s.id = c.source_id
+        WHERE c.id = ? LIMIT 1
+      `).bind(publishMatch[1]).first<{ status: string; official_source_url: string; source_url: string }>();
+      if (!existing) return response({ error: "Content record was not found" }, 404, origin);
+      try {
+        const registered = new URL(existing.source_url);
+        const official = new URL(existing.official_source_url);
+        if (registered.protocol !== "https:" || official.protocol !== "https:" ||
+            registered.origin !== official.origin || registered.username || registered.password || official.username || official.password) {
+          return response({ error: "Publication blocked because the official source URL does not match the reviewed source origin" }, 409, origin);
+        }
+      } catch { return response({ error: "Publication blocked because a source URL is invalid" }, 409, origin); }
       const auditId = crypto.randomUUID();
       try {
         const results = await env.DB.batch([
@@ -652,9 +666,6 @@ export default {
                 WHERE s.id = content_items.source_id AND s.enabled = 1
                   AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
                   AND u.is_active = 1 AND u.verification_status = 'verified'
-                  AND lower(s.source_url) LIKE 'https://%'
-                  AND lower(content_items.official_source_url) LIKE 'https://%'
-                  AND substr(s.source_url, 1, instr(s.source_url, '/', 9) - 1) = substr(content_items.official_source_url, 1, instr(content_items.official_source_url, '/', 9) - 1)
               )
           \`).bind(nextReview, publishMatch[1], auth.admin.id),
           env.DB.prepare(\`
