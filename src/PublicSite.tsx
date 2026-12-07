@@ -4,6 +4,7 @@ import { Activity, ArrowRight, BookOpen, Building2, ChevronDown, ExternalLink, F
 type Region = "ALL" | "CENTRAL" | "MP" | "UP";
 type Language = "hi" | "en";
 type PublishedItem = { id: string; content_type: string; title: string; slug: string; summary: string | null; official_source_url: string; announcement_date: string | null; first_published_at: string | null; last_updated_at: string | null; department_name_en: string | null; department_name_hi: string | null; level: string; state_code: string | null };
+type GovernmentUnit = { id: string; level: string; state_code: string | null; unit_type: string; name_en: string; name_hi: string | null; official_url: string | null; verification_status: string };
 
 const copy = {
   hi: {
@@ -53,6 +54,9 @@ export default function PublicSite() {
   const [contentAvailable, setContentAvailable] = useState(false);
   const [articleItem, setArticleItem] = useState<PublishedItem | null>(null);
   const [articleLoading, setArticleLoading] = useState(false);
+  const [departments, setDepartments] = useState<GovernmentUnit[]>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(false);
+  const [departmentsAvailable, setDepartmentsAvailable] = useState(false);
   const t = copy[language];
   const routePath = window.location.pathname.replace(/\/+$/, "") || "/";
   const routeContent: Record<string, { title: string; description: string; note: string }> = {
@@ -71,6 +75,22 @@ export default function PublicSite() {
   const isSearchPage = routePath === "/search";
   const searchTerm = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
   const articleSlug = routePath.startsWith("/yojana/") || routePath.startsWith("/news/") ? routePath.split("/").filter(Boolean).at(-1) ?? "" : "";
+  const routeRegion = routePath === "/state/madhya-pradesh" ? "MP" : routePath === "/state/uttar-pradesh" ? "UP" : routePath === "/central" ? "CENTRAL" : region;
+  const isDepartmentRoute = routePath === "/departments" || routePath === "/central" || routePath.startsWith("/state/");
+  useEffect(() => {
+    if (!isDepartmentRoute) { setDepartments([]); return; }
+    const controller = new AbortController();
+    const params = new URLSearchParams();
+    if (routePath === "/central") params.set("level", "central");
+    if (routeRegion === "MP" || routeRegion === "UP") { params.set("level", "state"); params.set("state", routeRegion); }
+    setDepartmentsLoading(true);
+    fetch(`/api/v1/departments?${params.toString()}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+      .then(async res => { if (!res.ok) throw new Error("Directory unavailable"); return res.json() as Promise<{ departments?: GovernmentUnit[] }>; })
+      .then(data => { setDepartments(Array.isArray(data.departments) ? data.departments : []); setDepartmentsAvailable(true); })
+      .catch(() => { if (!controller.signal.aborted) { setDepartments([]); setDepartmentsAvailable(false); } })
+      .finally(() => { if (!controller.signal.aborted) setDepartmentsLoading(false); });
+    return () => controller.abort();
+  }, [isDepartmentRoute, routePath, routeRegion]);
   useEffect(() => {
     if (!articleSlug) { setArticleItem(null); return; }
     const controller = new AbortController();
@@ -85,7 +105,7 @@ export default function PublicSite() {
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ limit: isSearchPage ? "50" : "8" });
-    if (region !== "ALL") params.set("region", region);
+    if (routeRegion !== "ALL") params.set("region", routeRegion);
     if (routePath === "/yojana") params.set("type", "scheme");
     if (isSearchPage && searchTerm) params.set("q", searchTerm);
     setContentLoading(true);
@@ -106,7 +126,7 @@ export default function PublicSite() {
       })
       .finally(() => { if (!controller.signal.aborted) setContentLoading(false); });
     return () => controller.abort();
-  }, [region, routePath, isSearchPage, searchTerm]);
+  }, [routeRegion, routePath, isSearchPage, searchTerm]);
   useEffect(() => {
     const title = page?.title ?? (language === "hi" ? "BASARI | सरकारी जानकारी, एक जगह" : "BASARI | Government information, in one place");
     document.title = title + " | BASARI";
@@ -146,7 +166,7 @@ export default function PublicSite() {
         <span className="section-eyebrow">BASARI INFORMATION DIRECTORY</span>
         <h1>{page.title}</h1>
         <p className="route-description">{page.description}</p>
-        {routePath === "/citizen-services" ? <div className="service-grid route-services">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div> : publishedItems.length > 0 ? <div className="published-list">{publishedItems.map(item => <article className="published-item" key={item.id}><span className="published-type">{item.content_type.replace("_", " ").toUpperCase()}</span><h2><a href={item.content_type === "scheme" ? `/yojana/${item.slug}/` : `/news/${item.slug}/`}>{item.title}</a></h2>{item.summary && <p>{item.summary}</p>}<div className="published-meta">{item.department_name_hi || item.department_name_en || "Government department"} · {item.announcement_date || "Date not provided"}</div><a className="official-source-link" href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={13}/></a></article>)}</div> : <div className="route-empty"><ShieldCheck size={25}/><strong>{contentLoading ? (language === "hi" ? "सत्यापित रिकॉर्ड खोजे जा रहे हैं…" : "Loading verified records…") : page.note}</strong><p>{t.emptySub}</p><small>VERIFIED CONTENT ONLY</small></div>}
+        {routePath === "/citizen-services" ? <div className="service-grid route-services">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div> : isDepartmentRoute ? departments.length > 0 ? <div className="department-directory-grid">{departments.map(unit=><article className="department-directory-card" key={unit.id}><span className="published-type">{unit.unit_type.replace("_", " ").toUpperCase()}</span><h2>{language === "hi" ? unit.name_hi || unit.name_en : unit.name_en}</h2><small>{unit.verification_status === "verified" ? (language === "hi" ? "सत्यापित रिकॉर्ड" : "Verified record") : (language === "hi" ? "समीक्षा लंबित" : "Review pending")}</small>{unit.official_url && <a href={unit.official_url} target="_blank" rel="noopener noreferrer">Official department website <ExternalLink size={13}/></a>}</article>)}</div> : <div className="route-empty"><Building2 size={25}/><strong>{departmentsLoading ? (language === "hi" ? "विभाग निर्देशिका लोड हो रही है…" : "Loading department directory…") : departmentsAvailable ? (language === "hi" ? "इस क्षेत्र के विभाग रिकॉर्ड अभी आयात नहीं हुए हैं।" : "Department records for this region have not been imported yet.") : (language === "hi" ? "विभाग निर्देशिका सेवा अभी उपलब्ध नहीं है।" : "Department directory service is not available yet.")}</strong><p>{language === "hi" ? "आधिकारिक विभाग रिकॉर्ड सत्यापन के बाद ही यहाँ दिखेंगे।" : "Official department records will appear here only after verification."}</p></div> : publishedItems.length > 0 ? <div className="published-list">{publishedItems.map(item => <article className="published-item" key={item.id}><span className="published-type">{item.content_type.replace("_", " ").toUpperCase()}</span><h2><a href={item.content_type === "scheme" ? `/yojana/${item.slug}/` : `/news/${item.slug}/`}>{item.title}</a></h2>{item.summary && <p>{item.summary}</p>}<div className="published-meta">{item.department_name_hi || item.department_name_en || "Government department"} · {item.announcement_date || "Date not provided"}</div><a className="official-source-link" href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={13}/></a></article>)}</div> : <div className="route-empty"><ShieldCheck size={25}/><strong>{contentLoading ? (language === "hi" ? "सत्यापित रिकॉर्ड खोजे जा रहे हैं…" : "Loading verified records…") : page.note}</strong><p>{t.emptySub}</p><small>VERIFIED CONTENT ONLY</small></div>}
         <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
       </section> : articleSlug ? <section className="route-content article-detail-page">
         <div className="route-breadcrumb"><a href="/">Home</a> / <a href={routePath.startsWith("/yojana/") ? "/yojana/" : "/updates/"}>{routePath.startsWith("/yojana/") ? t.schemes : t.updates}</a> / {articleItem?.title ?? articleSlug}</div>
