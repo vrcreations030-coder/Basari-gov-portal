@@ -19,7 +19,7 @@ This document separates committed application code from account setup, live data
 - Guarded publication. Publisher must differ from the approving reviewer; article body and a future next-review date are required.
 - Protected notification queue monitor. It does not expose phone numbers or send messages.
 - SEO command checks robots.txt, static sitemap, llms.txt and the published-content sitemap.
-- CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck and migration-to-canonical-schema consistency.
+- CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck, migration-to-canonical-schema consistency and editorial workflow security regression checks.
 
 ## Database migrations
 
@@ -30,7 +30,7 @@ The ordered D1 migration set currently runs from `0001_initial.sql` through `000
 - No Cloudflare Pages project, Worker deployment, D1 database or production domain is connected.
 - No government department records or content records have been imported into a production D1 database.
 - No source scanner, scheduled source fetching, PDF extraction or automatic AI research is active. This is intentional until safe outbound networking, DNS/SSRF protections, redirect checks, MIME/size limits, per-host quotas and parser isolation are implemented and tested.
-- No source can be enabled from the admin UI.
+- No source can be enabled from the admin UI; policy review is a human attestation and does not automatically fetch or validate remote terms/robots content.
 - No WhatsApp/Telegram/social delivery provider is connected. Queue monitor is read-only; OTP, consent, STOP handling, templates and webhooks are not active.
 - No AI provider, weather/AQI, gold/silver feeds, Search Console/Bing account, advertising network or affiliate partner is connected.
 - No admin-member management UI exists. The first owner account and any additional reviewer/publisher identities must be provisioned through a controlled D1 process after Access is configured.
