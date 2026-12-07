@@ -74,7 +74,7 @@ export default {
     if (request.method !== "GET" && request.method !== "POST" && request.method !== "PUT") {
       return response({ error: "Method not allowed" }, 405, origin);
     }
-    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources"].includes(url.pathname)) {
+    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources"].includes(url.pathname) && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}\/(review|publish)$/.test(url.pathname)) {
       return response({ error: "Method not allowed" }, 405, origin);
     }
     if (request.method === "PUT" && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}$/.test(url.pathname)) {
@@ -514,6 +514,162 @@ export default {
         return response({ item: { id, slug, content_type: type, status: "drafted", risk_level: "high" } }, 201, origin);
       } catch {
         return response({ error: "Draft could not be created; no content was published" }, 503, origin);
+      }
+    }
+
+    const reviewMatch = url.pathname.match(/^\/api\/admin\/content\/([A-Za-z0-9_-]{1,128})\/review$/);
+    if (reviewMatch && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return response({ error: "Content-Type must be application/json" }, 415, origin);
+      const auth = await requireAdminPermission(request, env, "content:review");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 2048) return response({ error: "Review payload is too large" }, 413, origin);
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 2048) { await reader.cancel(); return response({ error: "Review payload is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+      } catch { return response({ error: "Review payload could not be read" }, 400, origin); }
+      let input: Record<string, unknown>;
+      try {
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+      if (Object.keys(input).some(key => !["decision", "notes"].includes(key)) ||
+          !["approve", "reject"].includes(input.decision) ||
+          (input.notes !== undefined && input.notes !== null && (typeof input.notes !== "string" || input.notes.trim().length > 500))) {
+        return response({ error: "Review decision or notes are invalid" }, 400, origin);
+      }
+      const decision = input.decision === "approve" ? "approved" : "rejected";
+      const notes = typeof input.notes === "string" ? input.notes.trim() : null;
+      if (decision === "rejected" && !notes) return response({ error: "A reason is required when rejecting a draft" }, 400, origin);
+      const reviewId = crypto.randomUUID();
+      const auditId = crypto.randomUUID();
+      try {
+        const results = await env.DB.batch([
+          env.DB.prepare(\`
+            INSERT INTO content_review_events (id, content_id, reviewer_id, decision, notes)
+            SELECT ?, c.id, ?, ?, ?
+            FROM content_items c
+            JOIN source_registry s ON s.id = c.source_id
+            JOIN government_units u ON u.id = c.unit_id
+            WHERE c.id = ? AND c.status = 'drafted'
+              AND s.enabled = 1 AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
+              AND u.is_active = 1 AND u.verification_status = 'verified'
+              AND EXISTS (SELECT 1 FROM audit_events creator WHERE creator.entity_id = c.id AND creator.action = 'content.draft_created' AND creator.actor_id IS NOT NULL AND creator.actor_id <> ?)
+          \`).bind(reviewId, auth.admin.id, decision, notes, reviewMatch[1], auth.admin.id),
+          env.DB.prepare(\`
+            UPDATE content_items
+            SET status = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'drafted'
+              AND EXISTS (SELECT 1 FROM content_review_events r WHERE r.id = ? AND r.content_id = content_items.id AND r.reviewer_id = ?)
+          \`).bind(decision, reviewMatch[1], reviewId, auth.admin.id),
+          env.DB.prepare(\`
+            INSERT INTO audit_events (id, actor_id, action, entity_type, entity_id, metadata_json)
+            SELECT ?, ?, ?, 'content_item', ?, ?
+            WHERE EXISTS (SELECT 1 FROM content_review_events r WHERE r.id = ? AND r.content_id = ?)
+          \`).bind(auditId, auth.admin.id, decision === "approved" ? "content.review_approved" : "content.review_rejected",
+            reviewMatch[1], JSON.stringify({ status: decision, reason_code: decision === "approved" ? "independent_review_passed" : "reviewer_rejected" }), reviewId, reviewMatch[1])
+        ]);
+        if ((results[0]?.meta.changes ?? 0) !== 1 || (results[1]?.meta.changes ?? 0) !== 1) {
+          return response({ error: "Draft is no longer reviewable, its source is not approved, or the reviewer must be a different administrator from its creator" }, 409, origin);
+        }
+        return response({ id: reviewId, status: decision }, 200, origin);
+      } catch {
+        return response({ error: "Editorial review could not be recorded" }, 503, origin);
+      }
+    }
+
+    const publishMatch = url.pathname.match(/^\/api\/admin\/content\/([A-Za-z0-9_-]{1,128})\/publish$/);
+    if (publishMatch && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return response({ error: "Content-Type must be application/json" }, 415, origin);
+      const auth = await requireAdminPermission(request, env, "content:publish");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 1024) return response({ error: "Publication payload is too large" }, 413, origin);
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 1024) { await reader.cancel(); return response({ error: "Publication payload is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+      } catch { return response({ error: "Publication payload could not be read" }, 400, origin); }
+      let input: Record<string, unknown>;
+      try {
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+      const nextReview = input.next_review_at;
+      if (Object.keys(input).some(key => key !== "next_review_at") || typeof nextReview !== "string" ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(nextReview)) return response({ error: "A next review date in YYYY-MM-DD format is required" }, 400, origin);
+      const nextDate = new Date(nextReview + "T00:00:00Z");
+      if (!Number.isFinite(nextDate.getTime()) || nextDate.toISOString().slice(0, 10) !== nextReview ||
+          nextReview <= new Date().toISOString().slice(0, 10)) return response({ error: "Next review date must be a valid future date" }, 400, origin);
+      const auditId = crypto.randomUUID();
+      try {
+        const results = await env.DB.batch([
+          env.DB.prepare(\`
+            UPDATE content_items
+            SET status = 'published',
+                first_published_at = COALESCE(first_published_at, CURRENT_TIMESTAMP),
+                last_updated_at = CURRENT_TIMESTAMP,
+                next_review_at = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'approved'
+              AND title IS NOT NULL AND length(trim(title)) > 0
+              AND summary IS NOT NULL AND length(trim(summary)) > 0
+              AND article_body IS NOT NULL AND length(trim(article_body)) >= 80
+              AND EXISTS (
+                SELECT 1 FROM content_review_events r
+                WHERE r.content_id = content_items.id AND r.decision = 'approved' AND r.reviewer_id <> ?
+              )
+              AND EXISTS (
+                SELECT 1 FROM source_registry s
+                JOIN government_units u ON u.id = content_items.unit_id
+                WHERE s.id = content_items.source_id AND s.enabled = 1
+                  AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
+                  AND u.is_active = 1 AND u.verification_status = 'verified'
+                  AND lower(s.source_url) LIKE 'https://%'
+                  AND lower(content_items.official_source_url) LIKE 'https://%'
+                  AND substr(s.source_url, 1, instr(s.source_url, '/', 9) - 1) = substr(content_items.official_source_url, 1, instr(content_items.official_source_url, '/', 9) - 1)
+              )
+          \`).bind(nextReview, publishMatch[1], auth.admin.id),
+          env.DB.prepare(\`
+            INSERT INTO audit_events (id, actor_id, action, entity_type, entity_id, metadata_json)
+            SELECT ?, ?, 'content.published', 'content_item', ?, ?
+            WHERE EXISTS (SELECT 1 FROM content_items c WHERE c.id = ? AND c.status = 'published')
+              AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE a.entity_id = ? AND a.action = 'content.published')
+          \`).bind(auditId, auth.admin.id, publishMatch[1], JSON.stringify({ status: "published", outcome: "independent_review_required" }), publishMatch[1], publishMatch[1])
+        ]);
+        if ((results[0]?.meta.changes ?? 0) !== 1) {
+          return response({ error: "Publication blocked: content must be independently approved, complete, source-verified and approved by a different administrator" }, 409, origin);
+        }
+        return response({ status: "published", next_review_at: nextReview }, 200, origin);
+      } catch {
+        return response({ error: "Publication could not be completed" }, 503, origin);
       }
     }
 
