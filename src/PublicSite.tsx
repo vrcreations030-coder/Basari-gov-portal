@@ -48,6 +48,21 @@ export default function PublicSite() {
   const [query, setQuery] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const t = copy[language];
+  const routePath = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const routeContent: Record<string, { title: string; description: string; note: string }> = {
+    "/yojana": { title: t.schemes, description: language === "hi" ? "योजनाओं की पात्रता, लाभ, आवश्यक दस्तावेज़ और आधिकारिक आवेदन प्रक्रिया।" : "Eligibility, benefits, required documents and official application steps.", note: t.empty },
+    "/updates": { title: t.updates, description: language === "hi" ? "सरकारी भर्ती, परिणाम, नोटिस और घोषणाएँ।" : "Government recruitment, results, notices and announcements.", note: t.empty },
+    "/citizen-services": { title: t.services, description: language === "hi" ? "नागरिक सेवाओं के आधिकारिक पोर्टल तक सुरक्षित पहुँच।" : "Direct access to official citizen-service portals.", note: language === "hi" ? "नीचे दिए गए लिंक संबंधित आधिकारिक पोर्टल पर खुलेंगे।" : "Links below open the respective official portals." },
+    "/departments": { title: t.departments, description: language === "hi" ? "केंद्र, मध्य प्रदेश और उत्तर प्रदेश के सरकारी विभाग।" : "Government departments across Central, Madhya Pradesh and Uttar Pradesh.", note: language === "hi" ? "आधिकारिक विभाग रिकॉर्ड की समीक्षा और आयात अभी बाकी है।" : "Official department records are still being reviewed and imported." },
+    "/state/madhya-pradesh": { title: language === "hi" ? "मध्य प्रदेश सरकारी जानकारी" : "Madhya Pradesh government information", description: language === "hi" ? "मध्य प्रदेश की योजनाएँ, भर्ती, परिणाम और नागरिक सेवाएँ।" : "Schemes, recruitment, results and citizen services for Madhya Pradesh.", note: t.empty },
+    "/state/uttar-pradesh": { title: language === "hi" ? "उत्तर प्रदेश सरकारी जानकारी" : "Uttar Pradesh government information", description: language === "hi" ? "उत्तर प्रदेश की योजनाएँ, भर्ती, परिणाम और नागरिक सेवाएँ।" : "Schemes, recruitment, results and citizen services for Uttar Pradesh.", note: t.empty },
+    "/central": { title: language === "hi" ? "केंद्र सरकार की जानकारी" : "Central Government information", description: language === "hi" ? "केंद्र सरकार की योजनाएँ, मंत्रालय, भर्ती और नागरिक सेवाएँ।" : "Central Government schemes, ministries, recruitment and citizen services.", note: t.empty },
+    "/disclaimer": { title: "Disclaimer", description: t.disclaimer, note: language === "hi" ? "हम आधिकारिक स्रोतों का संदर्भ देंगे; अंतिम पुष्टि संबंधित विभाग से करें।" : "We reference official sources; confirm final details with the relevant department." },
+    "/privacy": { title: language === "hi" ? "गोपनीयता नीति" : "Privacy policy", description: language === "hi" ? "हम अनावश्यक निजी जानकारी एकत्र नहीं करना चाहते। अलर्ट सुविधा शुरू होने पर स्पष्ट सहमति ली जाएगी।" : "We aim to collect no unnecessary personal data. Explicit consent will be required before alerts are enabled.", note: language === "hi" ? "विस्तृत नीति सेवा शुरू होने से पहले प्रकाशित होगी।" : "The full policy will be published before the service launches." },
+    "/contact": { title: language === "hi" ? "संपर्क करें" : "Contact BASARI", description: language === "hi" ? "सुधार, स्रोत सत्यापन या वेबसाइट संबंधी सुझाव भेजें।" : "Send corrections, source-verification requests or website feedback.", note: "BASARI · Village Post Basari, District Chhatarpur, Madhya Pradesh 471105, India" }
+  };
+  const page = routeContent[routePath];
+
   const links = useMemo(() => [
     { label: t.schemes, href: "/yojana/" }, { label: t.updates, href: "/updates/" },
     { label: t.services, href: "/citizen-services/" }, { label: t.departments, href: "/departments/" }
@@ -67,7 +82,14 @@ export default function PublicSite() {
       <nav className={mobileMenu ? "public-nav show" : "public-nav"}>{links.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}</nav>
       <div className="header-actions"><button className="region-select" onClick={() => chooseRegion(region === "ALL" ? "MP" : region === "MP" ? "UP" : region === "UP" ? "CENTRAL" : "ALL")}><Globe2 size={15}/>{region === "ALL" ? t.allIndia : region === "CENTRAL" ? t.central : region}<ChevronDown size={13}/></button><button className="public-mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation">{mobileMenu ? <X/> : <Menu/>}</button></div>
     </header>
-    <main>
+    <main>{page ? <section className="route-content">
+        <div className="route-breadcrumb"><a href="/">Home</a> / {page.title}</div>
+        <span className="section-eyebrow">BASARI INFORMATION DIRECTORY</span>
+        <h1>{page.title}</h1>
+        <p className="route-description">{page.description}</p>
+        {routePath === "/citizen-services" ? <div className="service-grid route-services">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div> : <div className="route-empty"><ShieldCheck size={25}/><strong>{page.note}</strong><p>{t.emptySub}</p><small>VERIFIED CONTENT ONLY</small></div>}
+        <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
+      </section> : <>
       <section className="public-hero">
         <div className="hero-copy"><div className="hero-kicker"><span/> {t.strap}</div><h1>{t.title}<br/><em>{t.titleAccent}</em></h1><p>{t.intro}</p>
           <div className="public-search"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==="Enter"&&search()} placeholder={t.search}/><button onClick={search}>{t.searchBtn}<ArrowRight size={16}/></button></div>
@@ -90,7 +112,7 @@ export default function PublicSite() {
         <aside className="public-side-cards"><div className="info-widget"><div className="widget-heading"><span><Activity size={17}/>{t.weather}</span><small>LIVE DATA</small></div><strong>—</strong><p>{t.pending}</p></div><div className="info-widget metals"><div className="widget-heading"><span><Globe2 size={17}/>{t.metals}</span><small>LIVE DATA</small></div><div className="metal-values"><span>GOLD <b>—</b></span><span>SILVER <b>—</b></span></div><p>{t.pending}</p></div></aside>
       </section>
       <section className="public-section services-section"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL DESTINATIONS</span><h2>{t.quick}</h2></div><a href="/citizen-services/">{t.all} <ArrowRight size={15}/></a></div><div className="service-grid">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div></section>
-    </main>
+</>}    </main>
     <footer className="public-footer"><div><a className="public-brand" href="/"><span className="public-brand-mark"><ShieldCheck size={22}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a><p>{t.footer}</p></div><div className="footer-address">Village Post Basari, District Chhatarpur,<br/>Madhya Pradesh 471105, India</div><div className="footer-disclaimer">{t.disclaimer}<br/><a href="/disclaimer/">Disclaimer</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></div></footer>
   </div>;
 }
