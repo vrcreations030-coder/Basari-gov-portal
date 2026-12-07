@@ -1,6 +1,6 @@
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight, BookOpen, Building2, ChevronDown, ExternalLink, FileCheck2, FileText, Globe2, Menu, Search, ShieldCheck, Smartphone, X } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, Building2, ChevronDown, ExternalLink, FileCheck2, FileText, Globe2, Home, Menu, Search, ShieldCheck, Smartphone, X } from "lucide-react";
 
 type Region = "ALL" | "CENTRAL" | "MP" | "UP";
 type Language = "hi" | "en";
