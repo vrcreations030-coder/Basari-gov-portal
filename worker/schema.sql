@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS government_units (
   id TEXT PRIMARY KEY,
   level TEXT NOT NULL CHECK (level IN ('central', 'state')),
   state_code TEXT CHECK (state_code IN ('MP', 'UP') OR state_code IS NULL),
-  unit_type TEXT NOT NULL CHECK (unit_type IN ('ministry', 'department', 'independent_department', 'directorate', 'agency')),
+  unit_type TEXT NOT NULL CHECK (unit_type IN ('ministry', 'department', 'independent_department', 'directorate', 'agency', 'attached_office', 'commission', 'statutory_body', 'autonomous_body', 'board', 'institution', 'psu', 'other')),
   name_en TEXT NOT NULL,
   name_hi TEXT,
   parent_id TEXT REFERENCES government_units(id),
