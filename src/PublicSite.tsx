@@ -232,7 +232,7 @@ export default function PublicSite() {
     if (value) window.location.href = "/search/?q=" + encodeURIComponent(value);
   };
   return <div className="public-shell" lang={language}>
-    <div className="public-topline"><span><ShieldCheck size={13}/> {t.strap}</span><span className="topline-right">BASARI · भारत <button onClick={() => setLanguage(language === "hi" ? "en" : "hi")}>{language === "hi" ? "English" : "हिन्दी"}</button></span></div>
+    <div className="public-topline"><span><ShieldCheck size={13}/> {t.strap}</span><span className="topline-right"><label className="topline-region"><span>{t.selected}</span><select aria-label={t.selected} value={region} onChange={event => chooseRegion(event.target.value as Region)}><option value="ALL">{t.allIndia}</option><option value="CENTRAL">{t.central}</option><option value="MP">MP</option><option value="UP">UP</option></select></label>BASARI · भारत <button onClick={() => setLanguage(language === "hi" ? "en" : "hi")}>{language === "hi" ? "English" : "हिन्दी"}</button></span></div>
     <header className="public-header">
       <a className="public-brand" href="/" aria-label="BASARI home"><span className="public-brand-mark"><ShieldCheck size={25}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a>
       <nav className={mobileMenu ? "public-nav show" : "public-nav"}>{links.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}</nav>
