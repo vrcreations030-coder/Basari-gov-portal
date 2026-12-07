@@ -51,6 +51,8 @@ export default function PublicSite() {
   const [publishedItems, setPublishedItems] = useState<PublishedItem[]>([]);
   const [contentLoading, setContentLoading] = useState(false);
   const [contentAvailable, setContentAvailable] = useState(false);
+  const [articleItem, setArticleItem] = useState<PublishedItem | null>(null);
+  const [articleLoading, setArticleLoading] = useState(false);
   const t = copy[language];
   const routePath = window.location.pathname.replace(/\/+$/, "") || "/";
   const routeContent: Record<string, { title: string; description: string; note: string }> = {
@@ -68,6 +70,18 @@ export default function PublicSite() {
   const page = routeContent[routePath];
   const isSearchPage = routePath === "/search";
   const searchTerm = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+  const articleSlug = routePath.startsWith("/yojana/") || routePath.startsWith("/news/") ? routePath.split("/").filter(Boolean).at(-1) ?? "" : "";
+  useEffect(() => {
+    if (!articleSlug) { setArticleItem(null); return; }
+    const controller = new AbortController();
+    setArticleLoading(true);
+    fetch(`/api/v1/content/${encodeURIComponent(articleSlug)}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+      .then(async (res) => { if (!res.ok) throw new Error("Article unavailable"); return res.json() as Promise<{ item?: PublishedItem }>; })
+      .then(data => setArticleItem(data.item ?? null))
+      .catch(() => { if (!controller.signal.aborted) setArticleItem(null); })
+      .finally(() => { if (!controller.signal.aborted) setArticleLoading(false); });
+    return () => controller.abort();
+  }, [articleSlug]);
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ limit: isSearchPage ? "50" : "8" });
@@ -133,6 +147,17 @@ export default function PublicSite() {
         <h1>{page.title}</h1>
         <p className="route-description">{page.description}</p>
         {routePath === "/citizen-services" ? <div className="service-grid route-services">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div> : publishedItems.length > 0 ? <div className="published-list">{publishedItems.map(item => <article className="published-item" key={item.id}><span className="published-type">{item.content_type.replace("_", " ").toUpperCase()}</span><h2><a href={item.content_type === "scheme" ? `/yojana/${item.slug}/` : `/news/${item.slug}/`}>{item.title}</a></h2>{item.summary && <p>{item.summary}</p>}<div className="published-meta">{item.department_name_hi || item.department_name_en || "Government department"} · {item.announcement_date || "Date not provided"}</div><a className="official-source-link" href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={13}/></a></article>)}</div> : <div className="route-empty"><ShieldCheck size={25}/><strong>{contentLoading ? (language === "hi" ? "सत्यापित रिकॉर्ड खोजे जा रहे हैं…" : "Loading verified records…") : page.note}</strong><p>{t.emptySub}</p><small>VERIFIED CONTENT ONLY</small></div>}
+        <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
+      </section> : articleSlug ? <section className="route-content article-detail-page">
+        <div className="route-breadcrumb"><a href="/">Home</a> / <a href={routePath.startsWith("/yojana/") ? "/yojana/" : "/updates/"}>{routePath.startsWith("/yojana/") ? t.schemes : t.updates}</a> / {articleItem?.title ?? articleSlug}</div>
+        {articleItem ? <>
+          <span className="section-eyebrow">{articleItem.content_type.replace("_", " ").toUpperCase()} · VERIFIED PUBLISHED RECORD</span>
+          <h1>{articleItem.title}</h1>
+          <p className="route-description">{articleItem.summary || (language === "hi" ? "इस रिकॉर्ड के लिए विस्तृत सारांश उपलब्ध नहीं है। आधिकारिक सूचना के लिए मूल स्रोत देखें।" : "A detailed summary is not available for this record. Refer to the official source for complete information.")}</p>
+          <div className="article-facts"><div><small>DEPARTMENT</small><strong>{articleItem.department_name_hi || articleItem.department_name_en || "—"}</strong></div><div><small>ANNOUNCEMENT</small><strong>{articleItem.announcement_date || "Not provided"}</strong></div><div><small>LAST UPDATED</small><strong>{articleItem.last_updated_at || "Not recorded"}</strong></div></div>
+          <div className="article-source-panel"><ShieldCheck size={22}/><div><strong>{language === "hi" ? "आधिकारिक स्रोत से पुष्टि करें" : "Verify with the official source"}</strong><p>{language === "hi" ? "आवेदन, पात्रता, अंतिम तिथि और भुगतान संबंधी अंतिम जानकारी संबंधित सरकारी विभाग से ही जाँचें।" : "Confirm eligibility, deadlines, applications and payments directly with the relevant government department."}</p><a href={articleItem.official_source_url} target="_blank" rel="noopener noreferrer">{language === "hi" ? "आधिकारिक सूचना खोलें" : "Open official notice"} <ExternalLink size={14}/></a></div></div>
+          <p className="article-disclaimer">{t.disclaimer}</p>
+        </> : <div className="route-empty"><ShieldCheck size={25}/><strong>{articleLoading ? (language === "hi" ? "रिकॉर्ड लोड हो रहा है…" : "Loading record…") : (language === "hi" ? "यह प्रकाशित रिकॉर्ड उपलब्ध नहीं है।" : "This published record is not available.")}</strong><p>{language === "hi" ? "केवल प्रकाशित और सत्यापित रिकॉर्ड ही उपलब्ध कराए जाते हैं।" : "Only published and verified records are available."}</p></div>}
         <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
       </section> : isSearchPage ? <section className="route-content search-results-page">
         <div className="route-breadcrumb"><a href="/">Home</a> / {language === "hi" ? "खोज परिणाम" : "Search results"}</div>
