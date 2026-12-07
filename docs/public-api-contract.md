@@ -34,6 +34,15 @@ Example:
 GET /api/v1/content?region=MP&type=scheme&q=scholarship&limit=20&offset=0
 ```
 
+## GET /content/:slug
+
+Returns one published record by its URL slug, including its official source, announcement/publication/update/review dates, department, and revision count. Draft and unpublished records return HTTP 404.
+
+Example:
+```http
+GET /api/v1/content/pm-kisan
+```
+
 ## Security and data integrity
 
 - Origin checks are not authentication. Admin APIs must use verified Cloudflare Access JWTs and active D1 membership before any privileged action.
