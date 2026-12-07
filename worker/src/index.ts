@@ -73,6 +73,43 @@ export default {
       }, 200, origin);
     }
 
+    if (url.pathname === "/api/admin/sources") {
+      const auth = await requireAdminPermission(request, env, "sources:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      try {
+        const rows = await env.DB.prepare(`
+          SELECT s.id, s.source_name, s.source_type, s.source_url, s.scan_interval_minutes,
+                 s.last_checked_at, s.next_check_at, s.last_success_at, s.last_http_status,
+                 s.health_status, s.enabled, s.terms_reviewed_at, s.robots_reviewed_at,
+                 u.name_en AS department_name, u.level, u.state_code
+          FROM source_registry s
+          JOIN government_units u ON u.id = s.unit_id
+          ORDER BY s.enabled DESC, s.health_status, s.source_name
+          LIMIT 200
+        `).all();
+        return response({ sources: rows.results, total: rows.results.length }, 200, origin);
+      } catch {
+        return response({ error: "Source registry is unavailable" }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/admin/departments") {
+      const auth = await requireAdminPermission(request, env, "departments:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      try {
+        const rows = await env.DB.prepare(`
+          SELECT id, level, state_code, unit_type, name_en, name_hi, official_url,
+                 verification_status, is_active
+          FROM government_units
+          ORDER BY level, state_code, unit_type, name_en
+          LIMIT 500
+        `).all();
+        return response({ departments: rows.results, total: rows.results.length }, 200, origin);
+      } catch {
+        return response({ error: "Department registry is unavailable" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/admin/summary") {
       const auth = await requireAdminPermission(request, env, "dashboard:read");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
