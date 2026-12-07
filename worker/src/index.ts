@@ -70,6 +70,59 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/v1/content") {
+      try {
+        const type = url.searchParams.get("type");
+        const region = url.searchParams.get("region");
+        const rawLimit = url.searchParams.get("limit") ?? "20";
+        const rawOffset = url.searchParams.get("offset") ?? "0";
+        const limit = Number(rawLimit);
+        const offset = Number(rawOffset);
+        const allowedTypes = ["scheme", "recruitment", "result", "notice", "news", "service_update", "other"];
+        if (type && !allowedTypes.includes(type)) {
+          return response({ error: "Invalid content type filter" }, 400, origin);
+        }
+        if (region && !["CENTRAL", "MP", "UP"].includes(region)) {
+          return response({ error: "Invalid region filter" }, 400, origin);
+        }
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50 ||
+            !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+          return response({ error: "Invalid pagination values" }, 400, origin);
+        }
+        const regionClause = region === "CENTRAL"
+          ? "u.level = 'central'"
+          : region
+            ? "u.state_code = ?"
+            : "1 = 1";
+        const sql = `
+          SELECT c.id, c.content_type, c.title, c.slug, c.summary,
+                 c.official_source_url, c.announcement_date,
+                 c.first_published_at, c.last_updated_at,
+                 u.name_en AS department_name_en, u.name_hi AS department_name_hi,
+                 u.level, u.state_code
+          FROM content_items c
+          JOIN government_units u ON u.id = c.unit_id
+          WHERE c.status = 'published'
+            AND u.is_active = 1
+            AND (${regionClause})
+            AND (? IS NULL OR c.content_type = ?)
+          ORDER BY COALESCE(c.first_published_at, c.created_at) DESC
+          LIMIT ? OFFSET ?
+        `;
+        const statement = region === "CENTRAL"
+          ? env.DB.prepare(sql).bind(type, type, limit, offset)
+          : env.DB.prepare(sql).bind(...(region ? [region, type, type, limit, offset] : [type, type, limit, offset]));
+        const rows = await statement.all();
+        return response({
+          items: rows.results,
+          pagination: { limit, offset, returned: rows.results.length },
+          filters: { region: region ?? "ALL", type: type ?? "ALL" }
+        }, 200, origin);
+      } catch {
+        return response({ error: "Published content is not available yet" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/v1/departments") {
       try {
         const level = url.searchParams.get("level");
