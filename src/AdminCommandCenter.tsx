@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, AlertTriangle, Archive, ArrowDownToLine, ArrowLeftRight, Bell, BookOpen,
+  Activity, AlertTriangle, Archive, ArrowDownToLine, ArrowLeftRight, BookOpen,
   Bot, BriefcaseBusiness, Building2, CheckCircle2, ChevronDown, CircleHelp,
-  Command, Database, FileCheck2, FileText, Globe2, HardDrive, Image, LayoutDashboard,
-  LifeBuoy, LockKeyhole, Menu, MessageSquare, Megaphone, MonitorCog, Plus, Search,
+  Command, Database, FileCheck2, FileText, Globe2, Image, LayoutDashboard,
+  LifeBuoy, LockKeyhole, Menu, MessageSquare, Megaphone, MonitorCog, Search,
   Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Users, Wallet, X, Zap
 } from "lucide-react";
 
