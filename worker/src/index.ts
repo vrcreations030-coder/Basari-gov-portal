@@ -78,9 +78,9 @@ export default {
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
       try {
         const [units, posts, sources] = await Promise.all([
-          env.DB.prepare("SELECT level, state_code, COUNT(*) AS total FROM government_units WHERE is_active = 1 GROUP BY level, state_code").all(),
-          env.DB.prepare("SELECT status, COUNT(*) AS total FROM content_items GROUP BY status").all(),
-          env.DB.prepare("SELECT health_status, COUNT(*) AS total FROM source_registry GROUP BY health_status").all()
+          env.DB.prepare("SELECT level, state_code, COUNT(*) AS total FROM government_units WHERE is_active = 1 AND verification_status = 'verified' GROUP BY level, state_code").all(),
+          env.DB.prepare("SELECT 'published' AS status, COUNT(*) AS total FROM content_items WHERE status = 'published'").all(),
+          env.DB.prepare("SELECT health_status, COUNT(*) AS total FROM source_registry WHERE enabled = 1 GROUP BY health_status").all()
         ]);
         return response({ status: "connected", departments: units.results, posts: posts.results, sources: sources.results }, 200, origin);
       } catch {
@@ -195,7 +195,7 @@ export default {
           return response({ error: "Invalid state filter" }, 400, origin);
         }
         const rows = await env.DB.prepare(
-          "SELECT id, level, state_code, unit_type, name_en, name_hi, parent_id, official_url, verification_status FROM government_units WHERE is_active = 1 AND (? IS NULL OR level = ?) AND (? IS NULL OR state_code = ?) ORDER BY level, state_code, name_en LIMIT 500"
+          "SELECT id, level, state_code, unit_type, name_en, name_hi, parent_id, official_url, verification_status FROM government_units WHERE is_active = 1 AND verification_status = 'verified' AND (? IS NULL OR level = ?) AND (? IS NULL OR state_code = ?) ORDER BY level, state_code, name_en LIMIT 500"
         ).bind(level, level, state, state).all();
         return response({ departments: rows.results }, 200, origin);
       } catch {
