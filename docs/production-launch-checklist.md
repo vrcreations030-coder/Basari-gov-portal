@@ -10,6 +10,7 @@ This checklist separates code that is committed from services that require the o
 - [ ] Build command: `npm run build`.
 - [ ] Build output directory: `dist`.
 - [ ] Build environment: Node.js 22 or newer.
+- [ ] Set Pages build environment variable `SITE_URL` to the confirmed canonical HTTPS origin (for example, `https://portal.example.in`; do not use this example literally). The build generates `sitemap.xml` for stable public routes only when this variable is valid.
 - [ ] Deploy and note the assigned `*.pages.dev` hostname.
 - [ ] Do not publish the admin URL until Cloudflare Access protection is enabled.
 
@@ -50,7 +51,7 @@ npx wrangler d1 create basari-gov-portal
 
 - [ ] Confirm homepage, mobile navigation, language toggle, search, category pages and official links.
 - [ ] Confirm there are no invented live metrics or unverified scheme/job records.
-- [ ] Add the final sitemap after the production domain is known.
+- [ ] Open `/sitemap.xml` after deployment and submit it to Search Console/Bing Webmaster. The build-time sitemap currently lists stable public routes; dynamic article URLs still need a published-content sitemap endpoint/feed.
 - [ ] Review disclaimer, privacy, contact and corrections process.
 - [ ] Verify Cloudflare WAF, rate limits, backup/export and restore process.
 - [ ] Add Search Console/Bing Webmaster verification after domain control is established.
@@ -58,7 +59,8 @@ npx wrangler d1 create basari-gov-portal
 ## Important current limitations
 
 - No Cloudflare D1 database has been provisioned in this repository's deployment configuration.
-- No production domain/Pages hostname has been confirmed in source control.
+- No production domain/Pages hostname has been confirmed in source control; `SITE_URL` must be set in the Pages build environment before a sitemap is emitted.
+- Public routes are currently client-rendered by the Vite SPA. Route-specific metadata is updated in the browser, but server-side rendering/static prerendering is not yet implemented; do not treat the current metadata or sitemap as a substitute for prerendering.
 - No official department or content records have been imported into D1.
 - Source scanning is deliberately disabled pending per-source terms/robots review and SSRF-safe fetching.
 - WhatsApp, AI provider, social publishing, weather/AQI and gold/silver feeds are not connected.
