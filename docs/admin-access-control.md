@@ -42,6 +42,9 @@ The permission map is a starting policy and must be reviewed before enabling wri
 
 - Role and permission definitions: implemented in `worker/src/authz.ts`.
 - Admin member registry: schema added in migration `0002_admin_and_source_controls.sql`.
-- Access JWT verification middleware: not implemented yet.
-- Cloudflare Access application and MFA policy: not configured.
+- Access JWT verification: implemented in `worker/src/admin-auth.ts` using JOSE, RS256, issuer, audience and the Cloudflare Access JWKS endpoint.
+- Active membership enforcement: implemented; the Access subject, email, active status and D1 role are checked server-side.
+- Read-only admin identity and metrics endpoints: `GET /api/admin/me` and `GET /api/admin/summary` require the `dashboard:read` permission.
+- Admin frontend: fails closed until `/api/admin/me` confirms an active administrator.
+- Owner setup still required: set `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` as Worker variables, create the Cloudflare Access application, enforce MFA, and add the owner's Access subject/email as an active `super_admin` record.
 - Admin write endpoints: intentionally not exposed.
