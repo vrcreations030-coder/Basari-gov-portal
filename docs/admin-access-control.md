@@ -32,6 +32,7 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Invite admins by stable identity subject; suspend access immediately when a person leaves.
 - Keep secrets in Cloudflare Worker secrets, never in Git or frontend bundles.
 - Apply per-route authorization and request validation on the server.
+- Treat URLs read from D1/API records as untrusted. The frontend `safeExternalUrl` helper permits only HTTP(S), rejects embedded credentials and oversized values, and is used before rendering official-source links. This is defense-in-depth; ingestion must still validate destination hosts and redirects.
 - Use CSRF protection if cookie-based sessions are ever introduced; prefer the Access identity boundary for the first deployment.
 - Restrict CORS to the exact production frontend origin, but do not treat CORS as authentication.
 - Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data.
