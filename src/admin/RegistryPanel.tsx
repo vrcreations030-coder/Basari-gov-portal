@@ -19,8 +19,8 @@ type Department = {
 };
 type Mode = "sources" | "departments";
 
-export default function RegistryPanel() {
-  const [mode, setMode] = useState<Mode>("sources");
+export default function RegistryPanel({ initialMode = "departments" }: { initialMode?: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [sources, setSources] = useState<Source[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
