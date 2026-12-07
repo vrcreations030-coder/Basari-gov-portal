@@ -202,7 +202,7 @@ export default {
             AND u.is_active = 1
             AND (${regionClause})
             AND (? IS NULL OR c.content_type = ?)
-            AND (? IS NULL OR instr(lower(c.title || ' ' || COALESCE(c.summary, '')), lower(?)) > 0)
+            AND (? IS NULL OR instr(lower(c.title || ' ' || COALESCE(c.title_hi, '') || ' ' || COALESCE(c.summary, '') || ' ' || COALESCE(c.summary_hi, '')), lower(?)) > 0)
           ORDER BY COALESCE(c.first_published_at, c.created_at) DESC
           LIMIT ? OFFSET ?
         `;
