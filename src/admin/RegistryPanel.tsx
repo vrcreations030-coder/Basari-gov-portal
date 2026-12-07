@@ -15,6 +15,7 @@ type Department = {
   id: string; level: string; state_code: string | null; unit_type: string;
   name_en: string; name_hi: string | null; official_url: string | null;
   verification_status: string; is_active: number;
+  verification_evidence_url?: string | null; verification_notes?: string | null; verified_at?: string | null; verified_by_email?: string | null;
 };
 type Mode = "sources" | "departments";
 
@@ -245,6 +246,7 @@ export default function RegistryPanel() {
         <div className="cc-registry-row-top"><b>{department.name_en}</b><span className={department.verification_status === "verified" ? "enabled" : "disabled"}>{department.verification_status.toUpperCase()}</span></div>
         <p>{department.name_hi ?? "Hindi name not recorded"} · {department.level.toUpperCase()}{department.state_code ? " / " + department.state_code : ""} · {department.unit_type.replaceAll("_", " ")}</p>
         <div className="cc-registry-meta"><span>{department.is_active === 1 ? "Active" : "Inactive"}</span><span>ID: {department.id}</span></div>
+        {department.verified_at && <div className="cc-source-policy-evidence"><b>Verification record</b><span>{department.verified_by_email || "Verifier"} · {department.verified_at}</span>{department.verification_evidence_url && <a href={safeExternalUrl(department.verification_evidence_url) || undefined} target="_blank" rel="noopener noreferrer">Official directory evidence <ExternalLink size={11}/></a>}<p>{department.verification_notes}</p></div>}
         {safeExternalUrl(department.official_url) && <a href={safeExternalUrl(department.official_url)!} target="_blank" rel="noopener noreferrer">Official website <ExternalLink size={12}/></a>}
         {adminRole === "super_admin" && department.verification_status !== "verified" && <div className="cc-source-policy">
           <button type="button" onClick={() => { setVerificationOpenId(verificationOpenId === department.id ? null : department.id); setVerificationMessage(""); }}>Verify from official directory</button>
