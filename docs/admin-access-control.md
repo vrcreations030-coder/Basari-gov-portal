@@ -1,0 +1,47 @@
+# Admin access control plan
+
+## Authentication boundary
+
+The admin console must not accept a username, email, role or identity asserted by browser JavaScript as proof of identity.
+
+Initial deployment target: Cloudflare Access in front of the admin hostname, with MFA enforced by the identity provider. The Worker must validate the Cloudflare Access JWT signature, issuer, audience and expiry using the published Access signing keys before trusting any identity claim. An Access-protected hostname alone is not a substitute for Worker-side verification when the Worker can be reached through another route.
+
+After token verification:
+1. Resolve the stable Access subject in `admin_members.access_subject`.
+2. Require `status = 'active'`.
+3. Load the role from D1; never take a role from the JWT or request body as the authorization source.
+4. Check the permission matrix in `worker/src/authz.ts`.
+5. Record sensitive actions in `audit_events` with actor, action, entity and safe metadata.
+
+## Least-privilege roles
+
+| Role | Intended access |
+| --- | --- |
+| Super Admin | Full access, member management and security configuration |
+| Editor | Draft, review and publish content; read sources and alerts |
+| Researcher | Read departments/sources and prepare drafts |
+| Reviewer | Review content; cannot publish or manage members |
+| Social Manager | Manage social queue and read approved content/alert summaries |
+| Ads Manager | Manage advertising placements and campaigns only |
+
+The permission map is a starting policy and must be reviewed before enabling write APIs.
+
+## Operational safeguards
+
+- Require MFA for all administrators; no shared admin accounts.
+- Invite admins by stable identity subject; suspend access immediately when a person leaves.
+- Keep secrets in Cloudflare Worker secrets, never in Git or frontend bundles.
+- Apply per-route authorization and request validation on the server.
+- Use CSRF protection if cookie-based sessions are ever introduced; prefer the Access identity boundary for the first deployment.
+- Restrict CORS to the exact production frontend origin, but do not treat CORS as authentication.
+- Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data.
+- Back up D1 and test restore procedures.
+- Do not expose admin write endpoints until JWT verification and membership checks are implemented and tested.
+
+## Current implementation status
+
+- Role and permission definitions: implemented in `worker/src/authz.ts`.
+- Admin member registry: schema added in migration `0002_admin_and_source_controls.sql`.
+- Access JWT verification middleware: not implemented yet.
+- Cloudflare Access application and MFA policy: not configured.
+- Admin write endpoints: intentionally not exposed.
