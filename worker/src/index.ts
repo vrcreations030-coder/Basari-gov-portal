@@ -74,6 +74,8 @@ export default {
       try {
         const type = url.searchParams.get("type");
         const region = url.searchParams.get("region");
+        const rawQuery = url.searchParams.get("q");
+        const query = rawQuery?.trim() ?? null;
         const rawLimit = url.searchParams.get("limit") ?? "20";
         const rawOffset = url.searchParams.get("offset") ?? "0";
         const limit = Number(rawLimit);
@@ -84,6 +86,9 @@ export default {
         }
         if (region && !["CENTRAL", "MP", "UP"].includes(region)) {
           return response({ error: "Invalid region filter" }, 400, origin);
+        }
+        if (query !== null && (query.length < 1 || query.length > 120)) {
+          return response({ error: "Search query must contain 1 to 120 characters" }, 400, origin);
         }
         if (!Number.isInteger(limit) || limit < 1 || limit > 50 ||
             !Number.isInteger(offset) || offset < 0 || offset > 10000) {
@@ -106,17 +111,19 @@ export default {
             AND u.is_active = 1
             AND (${regionClause})
             AND (? IS NULL OR c.content_type = ?)
+            AND (? IS NULL OR instr(lower(c.title || ' ' || COALESCE(c.summary, '')), lower(?)) > 0)
           ORDER BY COALESCE(c.first_published_at, c.created_at) DESC
           LIMIT ? OFFSET ?
         `;
+        const filters = [type, type, query, query, limit, offset];
         const statement = region === "CENTRAL"
-          ? env.DB.prepare(sql).bind(type, type, limit, offset)
-          : env.DB.prepare(sql).bind(...(region ? [region, type, type, limit, offset] : [type, type, limit, offset]));
+          ? env.DB.prepare(sql).bind(...filters)
+          : env.DB.prepare(sql).bind(...(region ? [region, ...filters] : filters));
         const rows = await statement.all();
         return response({
           items: rows.results,
           pagination: { limit, offset, returned: rows.results.length },
-          filters: { region: region ?? "ALL", type: type ?? "ALL" }
+          filters: { region: region ?? "ALL", type: type ?? "ALL", query }
         }, 200, origin);
       } catch {
         return response({ error: "Published content is not available yet" }, 503, origin);
