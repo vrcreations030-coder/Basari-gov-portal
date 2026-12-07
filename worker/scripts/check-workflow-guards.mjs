@@ -23,6 +23,13 @@ const checks = [
   ["review event table exists in canonical schema", schema.includes("CREATE TABLE IF NOT EXISTS content_review_events (")],
   ["source policy evidence table exists in canonical schema", schema.includes("CREATE TABLE IF NOT EXISTS source_policy_reviews (")],
   ["editor permission does not grant source management", Boolean(editorBlock) && !editorBlock[1].includes('"sources:manage"')],
+
+  ["source policy review requires HTTPS terms and robots URLs", worker.includes('terms.protocol !== "https:"') && worker.includes('robots.protocol !== "https:"')],
+  ["source policy review binds evidence to the exact source hostname", worker.includes('terms.hostname.toLowerCase() !== base.hostname.toLowerCase()') && worker.includes('robots.hostname.toLowerCase() !== base.hostname.toLowerCase()')],
+  ["robots evidence must use the root robots.txt path", worker.includes('robots.pathname !== "/robots.txt"')],
+  ["policy review records the reviewer identity and evidence", worker.includes("reviewer_id,terms_url,robots_url,access_allowed,robots_allows_automation,review_notes")],
+  ["policy review blocks unapproved terms or robots decisions", worker.includes("const permitted = input.access_allowed === true && input.robots_allows_automation === true")],
+  ["source policy review rejects enabled sources from candidate onboarding", worker.includes("if (source.enabled === 1) return response")],
 ];
 
 const failures = checks.filter(([, ok]) => !ok);
