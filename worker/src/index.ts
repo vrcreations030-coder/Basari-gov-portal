@@ -24,6 +24,29 @@ function response(body: unknown, status = 200, origin?: string): Response {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+const SAFE_AUDIT_METADATA_KEYS = new Set([
+  "status", "from_status", "to_status", "content_type", "risk_level",
+  "reason_code", "source_name", "fields_changed", "outcome",
+  "revision_number", "count"
+]);
+
+function safeAuditMetadata(raw: unknown): Record<string, string | number | boolean | string[]> | null {
+  if (typeof raw !== "string" || raw.length > 4096) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const safe: Record<string, string | number | boolean | string[]> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (!SAFE_AUDIT_METADATA_KEYS.has(key)) continue;
+      if (typeof value === "string" && value.length <= 160) safe[key] = value;
+      else if (typeof value === "number" && Number.isFinite(value)) safe[key] = value;
+      else if (typeof value === "boolean") safe[key] = value;
+      else if (key === "fields_changed" && Array.isArray(value) && value.length <= 20 && value.every(entry => typeof entry === "string" && entry.length <= 60)) safe[key] = value as string[];
+    }
+    return safe;
+  } catch { return null; }
+}
+
 function isAllowedOrigin(request: Request, env: Env): boolean {
   const origin = request.headers.get("Origin");
   return !origin || origin === env.ALLOWED_ORIGIN;
@@ -182,7 +205,10 @@ export default {
           LIMIT ? OFFSET ?
         `).bind(action, action, entityType, entityType, limit + 1, offset).all();
         const allEvents = rows.results ?? [];
-        const events = allEvents.slice(0, limit);
+        const events = allEvents.slice(0, limit).map((event: Record<string, unknown>) => ({
+          ...event,
+          metadata_json: safeAuditMetadata(event.metadata_json)
+        }));
         return response({
           events,
           pagination: { limit, offset, returned: events.length, has_more: allEvents.length > limit },
