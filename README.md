@@ -104,3 +104,6 @@ New official source candidates remain disabled. A super-admin may record a human
 
 
 Department onboarding is super-admin-only. New units remain pending until a human verifies the official organization and its HTTPS government-domain evidence page on .gov.in or .nic.in. Evidence URLs and notes are retained in an immutable verification record so unreviewed department names and websites are never treated as verified sources.
+
+
+The Admin broadcast module includes a protected, read-only notification queue monitor. It deliberately does not send messages: WhatsApp/Telegram provider credentials, explicit opt-in, OTP verification, STOP handling and webhook verification must be configured and tested before outbound delivery is enabled.
