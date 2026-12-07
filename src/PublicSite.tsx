@@ -1,0 +1,96 @@
+import { useMemo, useState } from "react";
+import { Activity, ArrowRight, Bell, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ExternalLink, FileCheck2, FileText, Globe2, Menu, Search, ShieldCheck, Smartphone, X } from "lucide-react";
+
+type Region = "ALL" | "CENTRAL" | "MP" | "UP";
+type Language = "hi" | "en";
+
+const copy = {
+  hi: {
+    strap: "स्वतंत्र सरकारी जानकारी पोर्टल", title: "सरकारी जानकारी,", titleAccent: "अब समझना आसान।",
+    intro: "केंद्र सरकार, मध्य प्रदेश और उत्तर प्रदेश की योजनाओं, भर्ती, परिणाम और नागरिक सेवाओं की जानकारी — आधिकारिक स्रोतों के साथ।",
+    search: "योजना, नौकरी, विभाग या सेवा खोजें…", searchBtn: "खोजें",
+    schemes: "सरकारी योजनाएँ", updates: "नए अपडेट", services: "नागरिक सेवाएँ", departments: "विभाग निर्देशिका",
+    latest: "ताज़ा सरकारी अपडेट", all: "सभी अपडेट", empty: "सत्यापित अपडेट प्रकाशित होने पर यहाँ दिखाई देंगे।",
+    emptySub: "हम अभी आधिकारिक स्रोतों की समीक्षा और डेटा कनेक्शन तैयार कर रहे हैं।",
+    quick: "लोकप्रिय नागरिक सेवाएँ", weather: "मौसम और AQI", metals: "सोना और चाँदी",
+    pending: "डेटा कनेक्शन बाकी", selected: "जानकारी का क्षेत्र", central: "केंद्र", mp: "मध्य प्रदेश", up: "उत्तर प्रदेश", allIndia: "सभी क्षेत्र",
+    trust: "स्रोत पहले, जानकारी बाद में", trustText: "हर प्रकाशित अपडेट के साथ आधिकारिक स्रोत, तारीख और अंतिम समीक्षा की जानकारी दी जाएगी।",
+    disclaimer: "यह एक स्वतंत्र सूचना सेवा है, सरकारी वेबसाइट नहीं। आवेदन या भुगतान केवल संबंधित आधिकारिक पोर्टल पर ही करें।",
+    footer: "BASARI · स्वतंत्र सूचना प्रकाशक"
+  },
+  en: {
+    strap: "Independent government information portal", title: "Government information,", titleAccent: "made easier to understand.",
+    intro: "Schemes, recruitment, results and citizen services from Central Government, Madhya Pradesh and Uttar Pradesh — with official sources.",
+    search: "Search schemes, jobs, departments or services…", searchBtn: "Search",
+    schemes: "Government schemes", updates: "Latest updates", services: "Citizen services", departments: "Department directory",
+    latest: "Latest government updates", all: "All updates", empty: "Verified updates will appear here once published.",
+    emptySub: "We are reviewing official sources and preparing the data connection.",
+    quick: "Popular citizen services", weather: "Weather & AQI", metals: "Gold & silver",
+    pending: "Data connection pending", selected: "Information region", central: "Central", mp: "Madhya Pradesh", up: "Uttar Pradesh", allIndia: "All regions",
+    trust: "Sources before stories", trustText: "Every published update will show its official source, date and last review information.",
+    disclaimer: "This is an independent information service, not a government website. Apply or pay only on the relevant official portal.",
+    footer: "BASARI · Independent information publisher"
+  }
+};
+
+const serviceCards = [
+  { icon: Smartphone, title: "DigiLocker", desc: "डिजिटल दस्तावेज़", url: "https://www.digilocker.gov.in/" },
+  { icon: Globe2, title: "UMANG", desc: "सरकारी सेवाएँ", url: "https://web.umang.gov.in/" },
+  { icon: FileCheck2, title: "UIDAI / Aadhaar", desc: "आधार सेवाएँ", url: "https://uidai.gov.in/" },
+  { icon: Building2, title: "India Post", desc: "डाक और ट्रैकिंग", url: "https://www.indiapost.gov.in/" }
+];
+
+export default function PublicSite() {
+  const [region, setRegion] = useState<Region>(() => {
+    try { const saved = localStorage.getItem("basari-region"); return saved === "CENTRAL" || saved === "MP" || saved === "UP" ? saved : "ALL"; } catch { return "ALL"; }
+  });
+  const [language, setLanguage] = useState<Language>("hi");
+  const [query, setQuery] = useState("");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const t = copy[language];
+  const links = useMemo(() => [
+    { label: t.schemes, href: "/yojana/" }, { label: t.updates, href: "/updates/" },
+    { label: t.services, href: "/citizen-services/" }, { label: t.departments, href: "/departments/" }
+  ], [t]);
+  const chooseRegion = (value: Region) => {
+    setRegion(value);
+    try { localStorage.setItem("basari-region", value); } catch { /* storage may be unavailable */ }
+  };
+  const search = () => {
+    const value = query.trim();
+    if (value) window.location.href = "/search/?q=" + encodeURIComponent(value);
+  };
+  return <div className="public-shell" lang={language}>
+    <div className="public-topline"><span><ShieldCheck size={13}/> {t.strap}</span><span className="topline-right">BASARI · भारत <button onClick={() => setLanguage(language === "hi" ? "en" : "hi")}>{language === "hi" ? "English" : "हिन्दी"}</button></span></div>
+    <header className="public-header">
+      <a className="public-brand" href="/" aria-label="BASARI home"><span className="public-brand-mark"><ShieldCheck size={25}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a>
+      <nav className={mobileMenu ? "public-nav show" : "public-nav"}>{links.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}</nav>
+      <div className="header-actions"><button className="region-select" onClick={() => chooseRegion(region === "ALL" ? "MP" : region === "MP" ? "UP" : region === "UP" ? "CENTRAL" : "ALL")}><Globe2 size={15}/>{region === "ALL" ? t.allIndia : region === "CENTRAL" ? t.central : region}<ChevronDown size={13}/></button><button className="public-mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation">{mobileMenu ? <X/> : <Menu/>}</button></div>
+    </header>
+    <main>
+      <section className="public-hero">
+        <div className="hero-copy"><div className="hero-kicker"><span/> {t.strap}</div><h1>{t.title}<br/><em>{t.titleAccent}</em></h1><p>{t.intro}</p>
+          <div className="public-search"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==="Enter"&&search()} placeholder={t.search}/><button onClick={search}>{t.searchBtn}<ArrowRight size={16}/></button></div>
+          <div className="region-pills"><span>{t.selected}:</span>{(["ALL","CENTRAL","MP","UP"] as Region[]).map(v=><button key={v} className={region===v?"selected":""} onClick={()=>chooseRegion(v)}>{v==="ALL"?t.allIndia:v==="CENTRAL"?t.central:v==="MP"?"MP":"UP"}</button>)}</div>
+        </div>
+        <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-seal"><ShieldCheck size={65}/><span>VERIFIED<br/>SOURCES</span></div><div className="floating-chip chip-a"><FileCheck2 size={16}/> Official references</div><div className="floating-chip chip-b"><Globe2 size={16}/> Central · MP · UP</div></div>
+      </section>
+      <section className="public-trust"><div className="trust-icon"><ShieldCheck size={23}/></div><div><strong>{t.trust}</strong><p>{t.trustText}</p></div><span>EDITORIAL INTEGRITY</span></section>
+      <section className="public-section">
+        <div className="public-section-head"><div><span className="section-eyebrow">EXPLORE BASARI</span><h2>{language==="hi"?"जानकारी की श्रेणियाँ":"Explore information"}</h2></div></div>
+        <div className="category-grid">
+          <a href="/yojana/" className="category-card"><span className="category-icon c-blue"><BookOpen/></span><strong>{t.schemes}</strong><small>{language==="hi"?"पात्रता, लाभ और आवेदन प्रक्रिया":"Eligibility, benefits and how to apply"}</small><ArrowRight/></a>
+          <a href="/updates/" className="category-card"><span className="category-icon c-gold"><FileText/></span><strong>{t.updates}</strong><small>{language==="hi"?"भर्ती, परिणाम, नोटिस और घोषणाएँ":"Recruitment, results, notices and announcements"}</small><ArrowRight/></a>
+          <a href="/citizen-services/" className="category-card"><span className="category-icon c-green"><Smartphone/></span><strong>{t.services}</strong><small>{language==="hi"?"आधिकारिक डिजिटल सेवाओं के लिंक":"Links to official digital services"}</small><ArrowRight/></a>
+          <a href="/departments/" className="category-card"><span className="category-icon c-violet"><Building2/></span><strong>{t.departments}</strong><small>{language==="hi"?"केंद्र, MP और UP के विभाग":"Central, MP and UP departments"}</small><ArrowRight/></a>
+        </div>
+      </section>
+      <section className="public-section updates-layout">
+        <div className="updates-main"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL SOURCE TRACKER</span><h2>{t.latest}</h2></div><a href="/updates/">{t.all} <ArrowRight size={15}/></a></div><div className="empty-updates"><span><Activity size={25}/></span><strong>{t.empty}</strong><p>{t.emptySub}</p><small>NO VERIFIED POSTS PUBLISHED YET</small></div></div>
+        <aside className="public-side-cards"><div className="info-widget"><div className="widget-heading"><span><Activity size={17}/>{t.weather}</span><small>LIVE DATA</small></div><strong>—</strong><p>{t.pending}</p></div><div className="info-widget metals"><div className="widget-heading"><span><Globe2 size={17}/>{t.metals}</span><small>LIVE DATA</small></div><div className="metal-values"><span>GOLD <b>—</b></span><span>SILVER <b>—</b></span></div><p>{t.pending}</p></div></aside>
+      </section>
+      <section className="public-section services-section"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL DESTINATIONS</span><h2>{t.quick}</h2></div><a href="/citizen-services/">{t.all} <ArrowRight size={15}/></a></div><div className="service-grid">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div></section>
+    </main>
+    <footer className="public-footer"><div><a className="public-brand" href="/"><span className="public-brand-mark"><ShieldCheck size={22}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a><p>{t.footer}</p></div><div className="footer-address">Village Post Basari, District Chhatarpur,<br/>Madhya Pradesh 471105, India</div><div className="footer-disclaimer">{t.disclaimer}<br/><a href="/disclaimer/">Disclaimer</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></div></footer>
+  </div>;
+}
