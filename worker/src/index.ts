@@ -58,18 +58,42 @@ export default {
     }
 
     if (url.pathname === "/api/v1/summary") {
-      return response({
-        status: "foundation",
-        message: "Government source registry is being prepared.",
-        liveDataEnabled: false
-      }, 200, origin);
+      try {
+        const [units, posts, sources] = await Promise.all([
+          env.DB.prepare("SELECT level, state_code, COUNT(*) AS total FROM government_units WHERE is_active = 1 GROUP BY level, state_code").all(),
+          env.DB.prepare("SELECT status, COUNT(*) AS total FROM content_items GROUP BY status").all(),
+          env.DB.prepare("SELECT health_status, COUNT(*) AS total FROM source_registry GROUP BY health_status").all()
+        ]);
+        return response({ status: "connected", departments: units.results, posts: posts.results, sources: sources.results }, 200, origin);
+      } catch {
+        return response({ status: "database_not_configured", message: "Apply the D1 migration before using live metrics." }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/v1/departments") {
+      try {
+        const level = url.searchParams.get("level");
+        const state = url.searchParams.get("state");
+        if (level && !["central", "state"].includes(level)) {
+          return response({ error: "Invalid level filter" }, 400, origin);
+        }
+        if (state && !["MP", "UP"].includes(state)) {
+          return response({ error: "Invalid state filter" }, 400, origin);
+        }
+        const rows = await env.DB.prepare(
+          "SELECT id, level, state_code, unit_type, name_en, name_hi, parent_id, official_url, verification_status FROM government_units WHERE is_active = 1 AND (? IS NULL OR level = ?) AND (? IS NULL OR state_code = ?) ORDER BY level, state_code, name_en LIMIT 500"
+        ).bind(level, level, state, state).all();
+        return response({ departments: rows.results }, 200, origin);
+      } catch {
+        return response({ error: "Department registry is not initialized" }, 503, origin);
+      }
     }
 
     return response({ error: "Not found" }, 404, origin);
   },
 
   async scheduled(_event: ScheduledController, _env: Env, _ctx: ExecutionContext): Promise<void> {
-    // Source scanning will be enabled only after official source records,
-    // per-source schedules, robots/terms review and retry limits are configured.
+    // Scanner activation is intentionally blocked until approved source records,
+    // terms/robots review, per-host limits and SSRF-safe fetching are implemented.
   }
 } satisfies ExportedHandler<Env>;
