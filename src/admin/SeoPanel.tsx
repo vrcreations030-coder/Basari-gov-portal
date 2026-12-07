@@ -46,7 +46,7 @@ export default function SeoPanel() {
     <div className="cc-seo-grid">
       {results.map(item => <article key={item.key}>
         <div className="cc-seo-card-top"><span><ShieldCheck size={17}/></span><small className={"cc-seo-status " + item.status}>{item.status}</small></div>
-        <h3>{item.label}</h3><p>{item.detail}</p><b>{item.http}</b><a href={item.path} target="_blank" rel="noopener noreferrer">Open file <ExternalLink size={12}/></a>
+        <h3>{item.label}</h3><p>{item.detail}</p><b>{item.http}</b><a href={item.api ? apiUrl(item.path) : item.path} target="_blank" rel="noopener noreferrer">Open file <ExternalLink size={12}/></a>
       </article>)}
     </div>
     <div className="cc-seo-note"><Activity size={15}/><span>Passing these checks confirms the files respond. It does not confirm indexing, ranking, Search Console ownership or that the API database contains published articles.</span></div>
