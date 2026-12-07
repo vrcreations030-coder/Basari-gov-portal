@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowRight, BookOpen, Building2, ChevronDown, ExternalLink, FileCheck2, FileText, Globe2, Menu, Search, ShieldCheck, Smartphone, X } from "lucide-react";
 
@@ -84,7 +85,7 @@ export default function PublicSite() {
     if (routePath === "/central") params.set("level", "central");
     if (routeRegion === "MP" || routeRegion === "UP") { params.set("level", "state"); params.set("state", routeRegion); }
     setDepartmentsLoading(true);
-    fetch(`/api/v1/departments?${params.toString()}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+    fetch(apiUrl(`/api/v1/departments?${params.toString()}`), { signal: controller.signal, headers: { Accept: "application/json" } })
       .then(async res => { if (!res.ok) throw new Error("Directory unavailable"); return res.json() as Promise<{ departments?: GovernmentUnit[] }>; })
       .then(data => { setDepartments(Array.isArray(data.departments) ? data.departments : []); setDepartmentsAvailable(true); })
       .catch(() => { if (!controller.signal.aborted) { setDepartments([]); setDepartmentsAvailable(false); } })
@@ -95,7 +96,7 @@ export default function PublicSite() {
     if (!articleSlug) { setArticleItem(null); return; }
     const controller = new AbortController();
     setArticleLoading(true);
-    fetch(`/api/v1/content/${encodeURIComponent(articleSlug)}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+    fetch(apiUrl(`/api/v1/content/${encodeURIComponent(articleSlug)}`), { signal: controller.signal, headers: { Accept: "application/json" } })
       .then(async (res) => { if (!res.ok) throw new Error("Article unavailable"); return res.json() as Promise<{ item?: PublishedItem }>; })
       .then(data => setArticleItem(data.item ?? null))
       .catch(() => { if (!controller.signal.aborted) setArticleItem(null); })
@@ -109,7 +110,7 @@ export default function PublicSite() {
     if (routePath === "/yojana") params.set("type", "scheme");
     if (isSearchPage && searchTerm) params.set("q", searchTerm);
     setContentLoading(true);
-    fetch(`/api/v1/content?${params.toString()}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+    fetch(apiUrl(`/api/v1/content?${params.toString()}`), { signal: controller.signal, headers: { Accept: "application/json" } })
       .then(async (res) => {
         if (!res.ok) throw new Error("Published content unavailable");
         return res.json() as Promise<{ items?: PublishedItem[] }>;
