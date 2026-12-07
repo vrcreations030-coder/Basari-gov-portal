@@ -314,6 +314,13 @@ export default {
           SELECT s.id, s.source_name, s.source_type, s.source_url, s.scan_interval_minutes,
                  s.last_checked_at, s.next_check_at, s.last_success_at, s.last_http_status,
                  s.health_status, s.enabled, s.terms_reviewed_at, s.robots_reviewed_at,
+                 (SELECT p.terms_url FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS reviewed_terms_url,
+                 (SELECT p.robots_url FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS reviewed_robots_url,
+                 (SELECT p.access_allowed FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_access_allowed,
+                 (SELECT p.robots_allows_automation FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_robots_allowed,
+                 (SELECT p.review_notes FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_review_notes,
+                 (SELECT p.reviewed_at FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_reviewed_at,
+                 (SELECT a.email FROM source_policy_reviews p JOIN admin_members a ON a.id=p.reviewer_id WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_reviewer_email,
                  u.name_en AS department_name, u.level, u.state_code
           FROM source_registry s
           JOIN government_units u ON u.id = s.unit_id
