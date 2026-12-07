@@ -60,7 +60,7 @@ export default function ContentPanel() {
   const [nextReviewDates, setNextReviewDates] = useState<Record<string, string>>({});
   const [workflowBusy, setWorkflowBusy] = useState<string | null>(null);
   const [draft, setDraft] = useState({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", article_body: "", details_json: "", official_source_url: "", announcement_date: "" });
-  const eligibleSources = sources.filter(source => source.enabled === 1 && source.terms_reviewed_at && source.robots_reviewed_at);
+  const eligibleSources = sources.filter(source => source.terms_reviewed_at && source.robots_reviewed_at);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -250,10 +250,10 @@ export default function ContentPanel() {
       <div className="cc-editorial-head-actions"><button type="button" onClick={() => setDraftOpen(value => !value)} disabled={eligibleSources.length === 0}><Plus size={14}/> Create draft</button><button type="button" onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button></div>
     </div>
     {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}
-    {editMessage && <p className="cc-draft-message" role="status">{editMessage}</p>}\n    {eligibleSources.length === 0 && <p className="cc-draft-hint">No enabled source has both terms and robots reviews recorded. Draft creation stays disabled until a source is reviewed and verified.</p>}
+    {editMessage && <p className="cc-draft-message" role="status">{editMessage}</p>}\n    {eligibleSources.length === 0 && <p className="cc-draft-hint">No source has both terms and robots policies recorded as reviewed. Add a candidate, record a manual policy review, then draft manually; automated scanning remains disabled.</p>}
     {draftOpen && <form className="cc-draft-form" onSubmit={createDraft}>
       <div className="cc-draft-form-head"><strong>New unpublished draft</strong><span>All drafts start as high-risk and require independent review.</span></div>
-      <label>Reviewed official source<select required value={draft.source_id} onChange={event => {
+      <label>Policy-reviewed official source (scanner disabled)<select required value={draft.source_id} onChange={event => {
         const selected = eligibleSources.find(source => source.id === event.target.value);
         setDraft(value => ({ ...value, source_id: event.target.value, official_source_url: selected?.source_url ?? "" }));
       }}><option value="">Choose a reviewed source</option>{eligibleSources.map(source => <option key={source.id} value={source.id}>{source.source_name} · {source.department_name}</option>)}</select></label>
