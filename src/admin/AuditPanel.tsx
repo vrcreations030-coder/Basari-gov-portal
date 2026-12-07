@@ -7,7 +7,7 @@ type AuditEvent = {
   action: string;
   entity_type: string;
   entity_id: string | null;
-  metadata_json: string | null;
+  metadata_json: Record<string, string | number | boolean | string[]> | null;
   created_at: string;
   actor_email: string | null;
   actor_display_name: string | null;
@@ -71,7 +71,7 @@ export default function AuditPanel() {
       : <div className="cc-audit-list">{events.map(event => <article key={event.id}>
         <div className="cc-audit-event-top"><b>{event.action}</b><time>{event.created_at}</time></div>
         <div className="cc-audit-event-meta"><span>{event.actor_display_name || event.actor_email || "System / unknown actor"}</span><span>{event.entity_type}{event.entity_id ? " · " + event.entity_id : ""}</span></div>
-        {event.metadata_json && <details><summary>Safe event metadata</summary><pre>{event.metadata_json}</pre></details>}
+        {event.metadata_json && <details><summary>Safe event metadata</summary><pre>{JSON.stringify(event.metadata_json, null, 2)}</pre></details>}
       </article>)}</div>}
     <div className="cc-audit-pagination"><button type="button" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}><ChevronLeft size={14}/> Previous</button><span>Offset {offset}</span><button type="button" disabled={!hasMore} onClick={() => setOffset(value => value + 50)}>Next <ChevronRight size={14}/></button><button type="button" className="refresh" disabled={state === "loading"} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={13}/> Refresh</button></div>
   </section>;
