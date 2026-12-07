@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import PublicSite from "./PublicSite";
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
   ChevronDown, CircleHelp, FileCheck2, FileText, Globe2, GraduationCap, HeartPulse,
@@ -16,7 +17,7 @@ const departments = [
   { name: "वित्त", group: "उत्तर प्रदेश", posts: "—", status: "स्रोत सूची तैयार हो रही है", icon: Wallet }
 ];
 
-function App() {
+function AdminApp() {
   const [tab, setTab] = useState<Tab>("overview");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -125,4 +126,6 @@ function Coverage({flag,title,subtitle,count}:{flag:string;title:string;subtitle
 function DepartmentTable({rows}:{rows:typeof departments}) {
   return <div className="table-wrap"><table><thead><tr><th>DEPARTMENT</th><th>GOVERNMENT</th><th>POSTS</th><th>SOURCE STATUS</th></tr></thead><tbody>{rows.map(d=><tr key={d.name}><td><div className="department-name"><span><d.icon size={17}/></span><strong>{d.name}</strong></div></td><td>{d.group}</td><td className="post-count">{d.posts}</td><td><span className="status-muted"><i/>{d.status}</span></td></tr>)}</tbody></table>{rows.length===0&&<div className="empty-state">कोई विभाग नहीं मिला।</div>}</div>;
 }
-export default App;
+export default function App() {
+  return window.location.pathname.startsWith("/admin") ? <AdminApp /> : <PublicSite />;
+}
