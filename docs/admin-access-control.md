@@ -56,4 +56,4 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - The Department Control screen uses these protected endpoints to show registry records; it cannot enable, edit or scan a source.
 - Admin frontend: fails closed until `/api/admin/me` confirms an active administrator.
 - Owner setup still required: set `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` as Worker variables, create the Cloudflare Access application, enforce MFA, and add the owner's Access subject/email as an active `super_admin` record.
-- Draft creation endpoint: enabled with the controls above; no edit, review, approval, publish, archive, source-management or member-management write endpoint exists.
+- Draft creation and revision-checked draft editing endpoints are enabled. The edit endpoint only accepts `drafted` records, revalidates the reviewed source, checks the expected revision number, stores the prior field snapshot, and records the new revision and audit event atomically. Review, approval, publish, archive, source-management and member-management write endpoints do not exist.
