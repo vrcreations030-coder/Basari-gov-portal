@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, FileText, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText, History, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { apiUrl, safeExternalUrl } from "../api";
+
+type RevisionRecord = { id: string; revision_number: number; change_summary: string | null; created_at: string };
+type RevisionPanelState = { open: boolean; status: "loading" | "ready" | "error"; revisions: RevisionRecord[]; message: string };
 
 type EditorialItem = {
   id: string;
@@ -40,6 +43,35 @@ export default function ContentPanel() {
   const [refresh, setRefresh] = useState(0);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
+  const [revisionPanels, setRevisionPanels] = useState<Record<string, RevisionPanelState>>({});
+
+  async function toggleRevisionHistory(contentId: string) {
+    const current = revisionPanels[contentId];
+    if (current?.status === "loading") return;
+    if (current?.status === "ready") {
+      setRevisionPanels(value => ({ ...value, [contentId]: { ...current, open: !current.open } }));
+      return;
+    }
+    setRevisionPanels(value => ({ ...value, [contentId]: { open: true, status: "loading", revisions: [], message: "" } }));
+    try {
+      const response = await fetch(apiUrl("/api/admin/content/" + encodeURIComponent(contentId) + "/revisions?limit=20"), {
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok) throw new Error(response.status === 403
+        ? "Your role cannot read revision history."
+        : "Revision history is unavailable.");
+      const data = await response.json() as { revisions?: RevisionRecord[] };
+      setRevisionPanels(value => ({
+        ...value,
+        [contentId]: { open: true, status: "ready", revisions: Array.isArray(data.revisions) ? data.revisions : [], message: "" }
+      }));
+    } catch (error) {
+      setRevisionPanels(value => ({
+        ...value,
+        [contentId]: { open: true, status: "error", revisions: [], message: error instanceof Error ? error.message : "Revision history could not be loaded." }
+      }));
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,6 +122,15 @@ export default function ContentPanel() {
         <h3>{item.title}</h3>{item.title_hi && item.title_hi !== item.title && <h4>{item.title_hi}</h4>}
         {(item.summary || item.summary_hi) && <p>{item.summary_hi || item.summary}</p>}
         <div className="cc-editorial-meta"><span>{item.department_name_en || item.department_name_hi || "Department not recorded"}</span><span>Updated: {item.updated_at}</span><span>Revisions: {item.revision_count}</span></div>
+        <button type="button" className="cc-editorial-history-toggle" onClick={() => void toggleRevisionHistory(item.id)} disabled={revisionPanels[item.id]?.status === "loading"}>
+          <History size={13}/> {revisionPanels[item.id]?.status === "loading" ? "Loading history…" : "Revision history"} <span>({item.revision_count})</span> <ChevronDown size={13}/>
+        </button>
+        {revisionPanels[item.id]?.open && <div className="cc-editorial-history">
+          {revisionPanels[item.id].status === "loading" ? <span>Loading revision records…</span>
+            : revisionPanels[item.id].status === "error" ? <span className="error">{revisionPanels[item.id].message}</span>
+            : revisionPanels[item.id].revisions.length === 0 ? <span>No revision records have been recorded yet.</span>
+            : revisionPanels[item.id].revisions.map(revision => <div key={revision.id}><b>Revision {revision.revision_number}</b><span>{revision.change_summary || "No change summary recorded"}</span><time>{revision.created_at}</time></div>)}
+        </div>}
         <div className="cc-editorial-actions">{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}{safeExternalUrl(item.official_source_url) && <a href={safeExternalUrl(item.official_source_url)!} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a>}</div>
       </article>)}</div><div className="cc-editorial-pagination"><button type="button" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button><span>Records {offset + (items.length ? 1 : 0)}–{offset + items.length}</span><button type="button" disabled={!hasMore} onClick={() => setOffset(value => value + 50)}>Next</button></div></>}
   </section>;
