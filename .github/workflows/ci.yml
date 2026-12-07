@@ -12,6 +12,8 @@ permissions:
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    env:
+      SITE_URL: https://basari.example
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
