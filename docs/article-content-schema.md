@@ -39,3 +39,8 @@ Example:
 Only include values supported by the cited government source. If a fact is absent or ambiguous, omit it rather than infer it. Store the official source URL and preserve revisions whenever editorial content changes. High-impact changes (eligibility, benefit amount, deadline, vacancy count, result status) must remain approval-gated.
 
 The public detail API returns these fields only for published content. The public React view renders text as text nodes; it does not interpret HTML.
+
+
+## Draft editor fields
+
+The protected draft composer and revision-checked editor accept a plain-text `article_body` (maximum 20,000 characters; HTML is not accepted as markup) and optional `details_json` (maximum 12 KB). The JSON object is restricted to the keys above; each value must be an array of at most 30 plain-text strings, each no longer than 500 characters. Draft snapshots retain the previous article body and structured details when a new revision is saved. These fields remain unpublished until a future separately authorized review and publication workflow is implemented.
