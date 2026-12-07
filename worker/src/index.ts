@@ -559,7 +559,7 @@ export default {
       const auditId = crypto.randomUUID();
       try {
         const results = await env.DB.batch([
-          env.DB.prepare(\`
+          env.DB.prepare(`
             INSERT INTO content_review_events (id, content_id, reviewer_id, decision, notes)
             SELECT ?, c.id, ?, ?, ?
             FROM content_items c
@@ -569,18 +569,18 @@ export default {
               AND s.enabled = 1 AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
               AND u.is_active = 1 AND u.verification_status = 'verified'
               AND EXISTS (SELECT 1 FROM audit_events creator WHERE creator.entity_id = c.id AND creator.action = 'content.draft_created' AND creator.actor_id IS NOT NULL AND creator.actor_id <> ?)
-          \`).bind(reviewId, auth.admin.id, decision, notes, reviewMatch[1], auth.admin.id),
-          env.DB.prepare(\`
+          `).bind(reviewId, auth.admin.id, decision, notes, reviewMatch[1], auth.admin.id),
+          env.DB.prepare(`
             UPDATE content_items
             SET status = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND status = 'drafted'
               AND EXISTS (SELECT 1 FROM content_review_events r WHERE r.id = ? AND r.content_id = content_items.id AND r.reviewer_id = ?)
-          \`).bind(decision, reviewMatch[1], reviewId, auth.admin.id),
-          env.DB.prepare(\`
+          `).bind(decision, reviewMatch[1], reviewId, auth.admin.id),
+          env.DB.prepare(`
             INSERT INTO audit_events (id, actor_id, action, entity_type, entity_id, metadata_json)
             SELECT ?, ?, ?, 'content_item', ?, ?
             WHERE EXISTS (SELECT 1 FROM content_review_events r WHERE r.id = ? AND r.content_id = ?)
-          \`).bind(auditId, auth.admin.id, decision === "approved" ? "content.review_approved" : "content.review_rejected",
+          `).bind(auditId, auth.admin.id, decision === "approved" ? "content.review_approved" : "content.review_rejected",
             reviewMatch[1], JSON.stringify({ status: decision, reason_code: decision === "approved" ? "independent_review_passed" : "reviewer_rejected" }), reviewId, reviewMatch[1])
         ]);
         if ((results[0]?.meta.changes ?? 0) !== 1 || (results[1]?.meta.changes ?? 0) !== 1) {
@@ -645,7 +645,7 @@ export default {
       const auditId = crypto.randomUUID();
       try {
         const results = await env.DB.batch([
-          env.DB.prepare(\`
+          env.DB.prepare(`
             UPDATE content_items
             SET status = 'published',
                 first_published_at = COALESCE(first_published_at, CURRENT_TIMESTAMP),
@@ -667,13 +667,13 @@ export default {
                   AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
                   AND u.is_active = 1 AND u.verification_status = 'verified'
               )
-          \`).bind(nextReview, publishMatch[1], auth.admin.id),
-          env.DB.prepare(\`
+          `).bind(nextReview, publishMatch[1], auth.admin.id),
+          env.DB.prepare(`
             INSERT INTO audit_events (id, actor_id, action, entity_type, entity_id, metadata_json)
             SELECT ?, ?, 'content.published', 'content_item', ?, ?
             WHERE EXISTS (SELECT 1 FROM content_items c WHERE c.id = ? AND c.status = 'published')
               AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE a.entity_id = ? AND a.action = 'content.published')
-          \`).bind(auditId, auth.admin.id, publishMatch[1], JSON.stringify({ status: "published", outcome: "independent_review_required" }), publishMatch[1], publishMatch[1])
+          `).bind(auditId, auth.admin.id, publishMatch[1], JSON.stringify({ status: "published", outcome: "independent_review_required" }), publishMatch[1], publishMatch[1])
         ]);
         if ((results[0]?.meta.changes ?? 0) !== 1) {
           return response({ error: "Publication blocked: content must be independently approved, complete, source-verified and approved by a different administrator" }, 409, origin);
