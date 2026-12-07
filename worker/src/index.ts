@@ -65,7 +65,7 @@ export default {
     if (request.method === "OPTIONS") {
       const headers = new Headers(jsonHeaders);
       headers.set("access-control-allow-origin", origin ?? env.ALLOWED_ORIGIN);
-      headers.set("access-control-allow-methods", "GET, OPTIONS");
+      headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
       headers.set("access-control-allow-headers", "Content-Type");
       headers.set("access-control-max-age", "600");
       return new Response(null, { status: 204, headers });
@@ -192,6 +192,130 @@ export default {
         return response({ departments: rows.results, total: rows.results.length }, 200, origin);
       } catch {
         return response({ error: "Department registry is unavailable" }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/admin/content" && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) {
+        return response({ error: "Content-Type must be application/json" }, 415, origin);
+      }
+      const rawLength = Number(request.headers.get("content-length") ?? "0");
+      if (rawLength > 32768) return response({ error: "Draft payload is too large" }, 413, origin);
+      const auth = await requireAdminPermission(request, env, "content:draft");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+
+      let payload: unknown;
+      try { payload = await request.json(); } catch {
+        return response({ error: "Invalid JSON body" }, 400, origin);
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return response({ error: "A JSON object is required" }, 400, origin);
+      }
+      const input = payload as Record<string, unknown>;
+      const readText = (key: string, max: number, required = false): string | null => {
+        const value = input[key];
+        if (value === undefined || value === null || value === "") return required ? null : null;
+        if (typeof value !== "string" || value.trim().length === 0 || value.length > max) return null;
+        return value.trim();
+      };
+      const sourceId = readText("source_id", 128, true);
+      const type = readText("content_type", 32, true);
+      const title = readText("title", 240, true);
+      const titleHi = readText("title_hi", 240);
+      const summary = readText("summary", 1500);
+      const summaryHi = readText("summary_hi", 1500);
+      const slug = readText("slug", 120, true);
+      const articleBody = readText("article_body", 20000);
+      const officialSource = readText("official_source_url", 2048, true);
+      const announcementDate = readText("announcement_date", 10);
+      const allowedTypes = ["scheme", "recruitment", "result", "notice", "news", "service_update", "other"];
+      if (!sourceId || !type || !allowedTypes.includes(type) || !title || !slug || !officialSource) {
+        return response({ error: "Required fields or content type are invalid" }, 400, origin);
+      }
+      if (["title_hi", "summary", "summary_hi", "article_body", "announcement_date"].some(key =>
+        input[key] !== undefined && input[key] !== null && input[key] !== "" && readText(key, key === "article_body" ? 20000 : key === "summary" || key === "summary_hi" ? 1500 : key === "announcement_date" ? 10 : 240) === null
+      )) return response({ error: "A text field is invalid or exceeds its limit" }, 400, origin);
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return response({ error: "Slug must use lowercase letters, numbers and single hyphens" }, 400, origin);
+      if (announcementDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(announcementDate)) {
+        return response({ error: "Announcement date must use YYYY-MM-DD" }, 400, origin);
+      }
+      let officialUrl: URL;
+      try {
+        officialUrl = new URL(officialSource);
+        if (officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password) throw new Error("Invalid official URL");
+      } catch {
+        return response({ error: "Official source must be a valid HTTPS URL" }, 400, origin);
+      }
+
+      let detailsJson: string | null = null;
+      if (input.details_json !== undefined && input.details_json !== null && input.details_json !== "") {
+        if (typeof input.details_json !== "string" || input.details_json.length > 12000) {
+          return response({ error: "Structured details must be JSON text under 12 KB" }, 400, origin);
+        }
+        try {
+          const parsed: unknown = JSON.parse(input.details_json);
+          const allowedKeys = new Set(["eligibility", "benefits", "documents", "applicationSteps", "importantDates", "vacancies", "qualifications", "ageLimit", "fees", "examDates", "resultInstructions"]);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+              Object.entries(parsed).some(([key, value]) => !allowedKeys.has(key) || !Array.isArray(value) ||
+                value.length > 30 || value.some(entry => typeof entry !== "string" || entry.length > 500))) {
+            return response({ error: "Structured details contain unsupported fields or values" }, 400, origin);
+          }
+          detailsJson = JSON.stringify(parsed);
+        } catch {
+          return response({ error: "Structured details JSON is invalid" }, 400, origin);
+        }
+      }
+
+      const id = crypto.randomUUID();
+      const revisionId = crypto.randomUUID();
+      const auditId = crypto.randomUUID();
+      try {
+        const source = await env.DB.prepare(`
+          SELECT s.unit_id, s.source_url, s.enabled, s.terms_reviewed_at, s.robots_reviewed_at,
+                 u.is_active, u.verification_status
+          FROM source_registry s
+          JOIN government_units u ON u.id = s.unit_id
+          WHERE s.id = ?
+          LIMIT 1
+        `).bind(sourceId).first<{
+          unit_id: string; source_url: string; enabled: number; terms_reviewed_at: string | null;
+          robots_reviewed_at: string | null; is_active: number; verification_status: string;
+        }>();
+        if (!source || source.enabled !== 1 || !source.terms_reviewed_at || !source.robots_reviewed_at ||
+            source.is_active !== 1 || source.verification_status !== "verified") {
+          return response({ error: "Drafts require an enabled source with reviewed terms, reviewed robots policy and a verified active department" }, 409, origin);
+        }
+        let registeredUrl: URL;
+        try { registeredUrl = new URL(source.source_url); } catch {
+          return response({ error: "Registered source URL is invalid" }, 409, origin);
+        }
+        if (registeredUrl.protocol !== "https:" || registeredUrl.hostname !== officialUrl.hostname) {
+          return response({ error: "Official source URL must use the reviewed source hostname" }, 400, origin);
+        }
+        const statements = [
+          env.DB.prepare(`
+            INSERT INTO content_items
+              (id, unit_id, source_id, content_type, title, slug, summary, title_hi, summary_hi,
+               article_body, details_json, official_source_url, announcement_date, status, risk_level)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'drafted', 'high')
+          `).bind(id, source.unit_id, sourceId, type, title, slug, summary, titleHi, summaryHi,
+            articleBody, detailsJson, officialUrl.toString(), announcementDate),
+          env.DB.prepare(`
+            INSERT INTO content_revisions (id, content_id, revision_number, change_summary)
+            VALUES (?, ?, 1, 'Initial draft created')
+          `).bind(revisionId, id),
+          env.DB.prepare(`
+            INSERT INTO audit_events (id, actor_id, action, entity_type, entity_id, metadata_json)
+            VALUES (?, ?, 'content.draft_created', 'content_item', ?, ?)
+          `).bind(auditId, auth.admin.id, id, JSON.stringify({
+            content_type: type, status: "drafted", risk_level: "high", revision_number: 1
+          }))
+        ];
+        await env.DB.batch(statements);
+        return response({ item: { id, slug, content_type: type, status: "drafted", risk_level: "high" } }, 201, origin);
+      } catch {
+        return response({ error: "Draft could not be created; no content was published" }, 503, origin);
       }
     }
 
