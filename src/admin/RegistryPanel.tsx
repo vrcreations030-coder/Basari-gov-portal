@@ -28,6 +28,10 @@ export default function RegistryPanel() {
   const [candidateSaving, setCandidateSaving] = useState(false);
   const [candidateMessage, setCandidateMessage] = useState("");
   const [candidate, setCandidate] = useState({ unit_id: "", source_name: "", source_type: "website", source_url: "", scan_interval_minutes: 360 });
+  const [policyReviewingId, setPolicyReviewingId] = useState<string | null>(null);
+  const [policySaving, setPolicySaving] = useState(false);
+  const [policyMessage, setPolicyMessage] = useState("");
+  const [policyForm, setPolicyForm] = useState({ terms_url: "", robots_url: "", access_allowed: false, robots_allows_automation: false, notes: "" });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,6 +83,38 @@ export default function RegistryPanel() {
     } finally { setCandidateSaving(false); }
   }
 
+  function openPolicyReview(source: Source) {
+    try {
+      const origin = new URL(source.source_url).origin;
+      setPolicyForm({ terms_url: source.source_url, robots_url: origin + "/robots.txt", access_allowed: false, robots_allows_automation: false, notes: "" });
+      setPolicyReviewingId(source.id);
+      setPolicyMessage("");
+    } catch { setPolicyMessage("Source URL is invalid; policy review cannot start."); }
+  }
+
+  async function savePolicyReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!policyReviewingId || policySaving) return;
+    setPolicySaving(true);
+    setPolicyMessage("");
+    try {
+      const response = await fetch(apiUrl("/api/admin/sources/" + encodeURIComponent(policyReviewingId) + "/policy-review"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(policyForm)
+      });
+      const data = await response.json() as { error?: string; policy_reviewed?: boolean };
+      if (!response.ok) throw new Error(data.error || "Policy review could not be saved.");
+      setPolicyMessage(data.policy_reviewed
+        ? "Policy review recorded. Source remains disabled; no automatic scanning is running."
+        : "Policy restriction recorded. Source remains disabled and cannot be used for draft creation.");
+      setPolicyReviewingId(null);
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setPolicyMessage(error instanceof Error ? error.message : "Policy review could not be saved.");
+    } finally { setPolicySaving(false); }
+  }
+
   const enabledSources = sources.filter(source => source.enabled === 1).length;
   const verifiedDepartments = departments.filter(department => department.verification_status === "verified").length;
   const rows = mode === "sources" ? sources : departments;
@@ -87,6 +123,7 @@ export default function RegistryPanel() {
       <div><span>PROTECTED DATABASE VIEW</span><h2>Official registry monitor</h2><p>Read-only operational records. No source is enabled or modified from this screen.</p></div>
       <button onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button>
     </div>
+    {policyMessage && <p className="cc-draft-message" role="status">{policyMessage}</p>}
     {mode === "sources" && adminRole === "super_admin" && <div className="cc-draft-composer">
       <div className="cc-draft-composer-head"><div><strong>Source onboarding</strong><span>Add a candidate only. It remains disabled until terms and robots policies are separately reviewed.</span></div>
         <button type="button" onClick={() => setCandidateOpen(value => !value)}>{candidateOpen ? "Close" : "Add source candidate"}</button></div>
@@ -117,6 +154,19 @@ export default function RegistryPanel() {
         <div className="cc-registry-meta"><span>Health: {source.health_status}</span><span>HTTP: {source.last_http_status ?? "—"}</span><span>Interval: {source.scan_interval_minutes} min</span></div>
         {safeExternalUrl(source.source_url) && <a href={safeExternalUrl(source.source_url)!} target="_blank" rel="noopener noreferrer">Open official source <ExternalLink size={12}/></a>}
         <small>Terms review: {source.terms_reviewed_at ? "recorded" : "pending"} · Robots review: {source.robots_reviewed_at ? "recorded" : "pending"} · Last checked: {source.last_checked_at ?? "Never"}</small>
+        {adminRole === "super_admin" && source.enabled === 0 && <div className="cc-source-policy">
+          <button type="button" onClick={() => openPolicyReview(source)}>Record manual terms & robots review</button>
+          {policyReviewingId === source.id && <form className="cc-draft-form" onSubmit={savePolicyReview}>
+            <strong>Human policy attestation</strong>
+            <label>Terms / acceptable-use page URL<input required type="url" maxLength={2048} value={policyForm.terms_url} onChange={event => setPolicyForm(value => ({ ...value, terms_url: event.target.value }))}/></label>
+            <label>robots.txt URL<input required type="url" maxLength={2048} value={policyForm.robots_url} onChange={event => setPolicyForm(value => ({ ...value, robots_url: event.target.value }))}/></label>
+            <label className="cc-policy-check"><input type="checkbox" checked={policyForm.access_allowed} onChange={event => setPolicyForm(value => ({ ...value, access_allowed: event.target.checked }))}/> I checked the terms and confirm they permit the intended automated access</label>
+            <label className="cc-policy-check"><input type="checkbox" checked={policyForm.robots_allows_automation} onChange={event => setPolicyForm(value => ({ ...value, robots_allows_automation: event.target.checked }))}/> I checked robots.txt and confirm the intended paths are not disallowed</label>
+            <label>Review evidence / notes<textarea required minLength={20} maxLength={1000} rows={3} value={policyForm.notes} onChange={event => setPolicyForm(value => ({ ...value, notes: event.target.value }))}/></label>
+            <p>This records a human attestation only. The source stays disabled and this action does not fetch or scan the website.</p>
+            <div className="cc-draft-form-actions"><button type="button" disabled={policySaving} onClick={() => setPolicyReviewingId(null)}>Cancel</button><button type="submit" disabled={policySaving}>{policySaving ? "Saving…" : "Record policy decision"}</button></div>
+          </form>}
+        </div>}
       </article>) : (rows as Department[]).map(department => <article key={department.id}>
         <div className="cc-registry-row-top"><b>{department.name_en}</b><span className={department.verification_status === "verified" ? "enabled" : "disabled"}>{department.verification_status.toUpperCase()}</span></div>
         <p>{department.name_hi ?? "Hindi name not recorded"} · {department.level.toUpperCase()}{department.state_code ? " / " + department.state_code : ""} · {department.unit_type.replaceAll("_", " ")}</p>
