@@ -24,7 +24,7 @@ const modules:Module[] = [
  {id:"departments",label:"Department control",group:"PORTAL CONTROL",description:"Central, MP and UP department registry and source health.",icon:Building2,state:"Registry setup"},
  {id:"citizen",label:"Citizen services",group:"PORTAL CONTROL",description:"Tools, official apps, helplines and service directory.",icon:LifeBuoy,state:"Directory setup"},
  {id:"broadcast",label:"Alerts & broadcast",group:"PORTAL CONTROL",description:"Opt-in governance, protected delivery queue and provider readiness.",icon:MessageSquare,state:"Queue monitor built"},
- {id:"seo",label:"SEO command",group:"GROWTH & REVENUE",description:"Indexability, sitemap, metadata, broken links and search health.",icon:Globe2,state:"Partial"},
+ {id:"seo",label:"SEO command",group:"GROWTH & REVENUE",description:"Robots, static and published-content sitemap health; search indexing account setup.",icon:Globe2,state:"Partial"},
  {id:"revenue",label:"Revenue control",group:"GROWTH & REVENUE",description:"Ad placements, affiliate disclosures, sponsors and revenue reports.",icon:Wallet,state:"Planned"},
  {id:"legal",label:"Legal & inbox",group:"GROWTH & REVENUE",description:"Policies, corrections, contact messages and compliance records.",icon:FileCheck2,state:"Planned"},
  {id:"system",label:"Security & system",group:"SYSTEM GOVERNANCE",description:"Access, roles, protected audit trail, database, backups and runtime settings.",icon:ShieldCheck,state:"Audit view built"}
