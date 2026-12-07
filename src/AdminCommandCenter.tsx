@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, AlertTriangle, Archive, ArrowDownToLine, ArrowLeftRight, BookOpen,
@@ -35,7 +36,7 @@ export default function AdminCommandCenter(){
  const [authState,setAuthState]=useState<"checking"|"ready"|"blocked">("checking");
  useEffect(()=>{
   const controller=new AbortController();
-  fetch("/api/admin/me",{signal:controller.signal,headers:{Accept:"application/json"}})
+  fetch(apiUrl("/api/admin/me"),{signal:controller.signal,headers:{Accept:"application/json"}})
    .then(async response=>{if(!response.ok) throw new Error("Admin identity unavailable");return response.json() as Promise<{admin?:AdminIdentity}>})
    .then(data=>{if(data.admin){setIdentity(data.admin);setAuthState("ready")}else setAuthState("blocked")})
    .catch(()=>{if(!controller.signal.aborted)setAuthState("blocked")});
@@ -72,7 +73,7 @@ function Overview({onGo}:{onGo:(id:ModuleId)=>void}){
  const [metricsState,setMetricsState]=useState<"loading"|"ready"|"unavailable">("loading");
  useEffect(()=>{
   const controller=new AbortController();
-  fetch("/api/admin/summary",{signal:controller.signal,headers:{Accept:"application/json"}})
+  fetch(apiUrl("/api/admin/summary"),{signal:controller.signal,headers:{Accept:"application/json"}})
    .then(async response=>{if(!response.ok)throw new Error("Metrics unavailable");return response.json() as Promise<AdminSummary>})
    .then(data=>{setSummary(data);setMetricsState("ready")})
    .catch(()=>{if(!controller.signal.aborted){setSummary(null);setMetricsState("unavailable")}});
