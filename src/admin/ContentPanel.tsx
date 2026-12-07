@@ -1,0 +1,93 @@
+import { useEffect, useState } from "react";
+import { ExternalLink, FileText, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { apiUrl } from "../api";
+
+type EditorialItem = {
+  id: string;
+  content_type: string;
+  title: string;
+  title_hi: string | null;
+  slug: string;
+  summary: string | null;
+  summary_hi: string | null;
+  official_source_url: string;
+  announcement_date: string | null;
+  first_published_at: string | null;
+  last_updated_at: string | null;
+  next_review_at: string | null;
+  status: string;
+  risk_level: string;
+  created_at: string;
+  updated_at: string;
+  department_name_en: string | null;
+  department_name_hi: string | null;
+  level: string;
+  state_code: string | null;
+  revision_count: number;
+};
+
+const statuses = ["detected", "extracted", "analyzed", "drafted", "verification", "approved", "published", "rejected", "archived"];
+const types = ["scheme", "recruitment", "result", "notice", "news", "service_update", "other"];
+
+export default function ContentPanel() {
+  const [items, setItems] = useState<EditorialItem[]>([]);
+  const [status, setStatus] = useState("ALL");
+  const [type, setType] = useState("ALL");
+  const [query, setQuery] = useState("");
+  const [appliedQuery, setAppliedQuery] = useState("");
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [message, setMessage] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState("loading");
+    const params = new URLSearchParams({ limit: "50", offset: "0" });
+    if (status !== "ALL") params.set("status", status);
+    if (type !== "ALL") params.set("type", type);
+    if (appliedQuery) params.set("q", appliedQuery);
+    fetch(apiUrl("/api/admin/content?" + params.toString()), {
+      signal: controller.signal,
+      headers: { Accept: "application/json" }
+    }).then(async response => {
+      if (!response.ok) throw new Error(response.status === 403
+        ? "Your administrator role does not have permission to read editorial records."
+        : "Editorial records are unavailable. Check D1 and your administrator access.");
+      return response.json() as Promise<{ items?: EditorialItem[] }>;
+    }).then(data => {
+      setItems(Array.isArray(data.items) ? data.items : []);
+      setMessage("");
+      setState("ready");
+    }).catch(error => {
+      if (!controller.signal.aborted) {
+        setMessage(error instanceof Error ? error.message : "Editorial records could not be loaded.");
+        setState("error");
+      }
+    });
+    return () => controller.abort();
+  }, [status, type, appliedQuery, refresh]);
+
+  return <section className="cc-editorial">
+    <div className="cc-editorial-head">
+      <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Read-only view of drafts, reviews and published records. No edit or publish action is exposed here.</p></div>
+      <button onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button>
+    </div>
+    <form className="cc-editorial-filters" onSubmit={event => { event.preventDefault(); setAppliedQuery(query.trim()); }}>
+      <label><span>Status</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="ALL">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
+      <label><span>Content type</span><select value={type} onChange={event => setType(event.target.value)}><option value="ALL">All types</option>{types.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
+      <label className="cc-editorial-search"><span>Search title / summary</span><div><Search size={15}/><input value={query} maxLength={120} onChange={event => setQuery(event.target.value)} placeholder="Hindi or English keywords"/></div></label>
+      <button type="submit">Apply filters</button>
+    </form>
+    <div className="cc-editorial-summary"><span><FileText size={15}/> {state === "ready" ? items.length + " records returned (maximum 50)" : "Editorial records"}</span><span><ShieldCheck size={15}/> Server-side role permission required</span></div>
+    {state === "loading" ? <div className="cc-editorial-empty">Loading protected editorial records…</div>
+      : state === "error" ? <div className="cc-editorial-empty error">{message}</div>
+      : items.length === 0 ? <div className="cc-editorial-empty">No editorial records match these filters. The database may not contain imported records yet.</div>
+      : <div className="cc-editorial-list">{items.map(item => <article key={item.id}>
+        <div className="cc-editorial-row-head"><span className="cc-editorial-type">{item.content_type.replace("_", " ")}</span><span className={"cc-editorial-status status-" + item.status}>{item.status}</span><span className={"cc-editorial-risk risk-" + item.risk_level}>{item.risk_level} risk</span></div>
+        <h3>{item.title}</h3>{item.title_hi && item.title_hi !== item.title && <h4>{item.title_hi}</h4>}
+        {(item.summary || item.summary_hi) && <p>{item.summary_hi || item.summary}</p>}
+        <div className="cc-editorial-meta"><span>{item.department_name_en || item.department_name_hi || "Department not recorded"}</span><span>Updated: {item.updated_at}</span><span>Revisions: {item.revision_count}</span></div>
+        <div className="cc-editorial-actions">{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}<a href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a></div>
+      </article>)}</div>}
+  </section>;
+}
