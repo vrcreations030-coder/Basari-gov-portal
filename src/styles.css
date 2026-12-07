@@ -177,3 +177,7 @@
 .cc-editorial-empty.error { color:#f0b0a4; }
 @media(max-width:850px) { .cc-editorial-filters { grid-template-columns:1fr 1fr; } .cc-editorial-filters > button { min-height:40px; } }
 @media(max-width:560px) { .cc-editorial-head { flex-direction:column; } .cc-editorial-filters { grid-template-columns:1fr; } .cc-editorial-summary { flex-direction:column; } .cc-editorial-list > article { padding:14px; } }
+
+.cc-editorial-pagination { display:flex; align-items:center; justify-content:center; gap:14px; padding:5px 0 14px; color:#91a6c2; font-size:11px; }
+.cc-editorial-pagination button { border:1px solid rgba(124,158,204,.22); border-radius:9px; padding:8px 13px; color:#dce8fa; background:#14233b; font-size:11px; font-weight:700; cursor:pointer; }
+.cc-editorial-pagination button:disabled { opacity:.4; cursor:not-allowed; }
