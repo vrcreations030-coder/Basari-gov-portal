@@ -1,0 +1,1 @@
+# BASARI publisher authorization will be added only after a verified ad-network account is approved.
