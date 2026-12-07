@@ -7,6 +7,8 @@ type Source = {
   scan_interval_minutes: number; last_checked_at: string | null; next_check_at: string | null;
   last_success_at: string | null; last_http_status: number | null; health_status: string;
   enabled: number; terms_reviewed_at: string | null; robots_reviewed_at: string | null;
+  reviewed_terms_url?: string | null; reviewed_robots_url?: string | null; policy_access_allowed?: number | null;
+  policy_robots_allowed?: number | null; policy_review_notes?: string | null; policy_reviewed_at?: string | null; policy_reviewer_email?: string | null;
   department_name: string; level: string; state_code: string | null;
 };
 type Department = {
@@ -154,6 +156,7 @@ export default function RegistryPanel() {
         <div className="cc-registry-meta"><span>Health: {source.health_status}</span><span>HTTP: {source.last_http_status ?? "—"}</span><span>Interval: {source.scan_interval_minutes} min</span></div>
         {safeExternalUrl(source.source_url) && <a href={safeExternalUrl(source.source_url)!} target="_blank" rel="noopener noreferrer">Open official source <ExternalLink size={12}/></a>}
         <small>Terms review: {source.terms_reviewed_at ? "recorded" : "pending"} · Robots review: {source.robots_reviewed_at ? "recorded" : "pending"} · Last checked: {source.last_checked_at ?? "Never"}</small>
+        {source.policy_reviewed_at && <div className="cc-source-policy-evidence"><b>Latest policy decision</b><span>{source.policy_access_allowed === 1 ? "Terms allow access" : "Terms do not allow access"} · {source.policy_robots_allowed === 1 ? "robots permits automation" : "robots blocks automation"}</span><span>{source.policy_reviewer_email || "Reviewer"} · {source.policy_reviewed_at}</span>{source.reviewed_terms_url && <a href={safeExternalUrl(source.reviewed_terms_url) || undefined} target="_blank" rel="noopener noreferrer">Terms evidence <ExternalLink size={11}/></a>}{source.reviewed_robots_url && <a href={safeExternalUrl(source.reviewed_robots_url) || undefined} target="_blank" rel="noopener noreferrer">robots.txt <ExternalLink size={11}/></a>}<p>{source.policy_review_notes}</p></div>}
         {adminRole === "super_admin" && source.enabled === 0 && <div className="cc-source-policy">
           <button type="button" onClick={() => openPolicyReview(source)}>Record manual terms & robots review</button>
           {policyReviewingId === source.id && <form className="cc-draft-form" onSubmit={savePolicyReview}>
