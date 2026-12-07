@@ -74,6 +74,67 @@ export default {
       return response({ error: "Method not allowed" }, 405, origin);
     }
 
+    if (url.pathname === "/api/v1/sitemap.xml") {
+      if (!env.PUBLIC_SITE_URL) {
+        return new Response("Sitemap hostname is not configured.", {
+          status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" }
+        });
+      }
+      let site: URL;
+      try {
+        site = new URL(env.PUBLIC_SITE_URL);
+        if (site.protocol !== "https:" || site.username || site.password || site.search || site.hash ||
+            ["localhost", "127.0.0.1", "::1"].includes(site.hostname)) throw new Error("Invalid public site URL");
+      } catch {
+        return new Response("Sitemap hostname configuration is invalid.", {
+          status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" }
+        });
+      }
+      try {
+        const rows = await env.DB.prepare(`
+          SELECT c.slug, c.content_type, c.last_updated_at
+          FROM content_items c
+          JOIN government_units u ON u.id = c.unit_id
+          WHERE c.status = 'published' AND u.is_active = 1
+          ORDER BY COALESCE(c.last_updated_at, c.first_published_at) DESC
+          LIMIT 50000
+        `).all<{ slug: string; content_type: string; last_updated_at: string | null }>();
+        const basePath = site.pathname.replace(/\\/+$/, "");
+        const escapeXml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+        const entries = (rows.results ?? []).flatMap(item => {
+          if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)) return [];
+          const route = item.content_type === "scheme" ? "/yojana/" : "/news/";
+          const loc = escapeXml(site.origin + basePath + route + item.slug + "/");
+          const lastmod = item.last_updated_at && /^\\d{4}-\\d{2}-\\d{2}/.test(item.last_updated_at)
+            ? `<lastmod>${escapeXml(item.last_updated_at.slice(0, 10))}</lastmod>` : "";
+          return [`<url><loc>${loc}</loc>${lastmod}</url>`];
+        });
+        const xml = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          ...entries,
+          '</urlset>',
+          ""
+        ].join("\\n");
+        return new Response(xml, {
+          status: 200,
+          headers: {
+            "content-type": "application/xml; charset=utf-8",
+            "cache-control": "public, max-age=300, s-maxage=300",
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "no-referrer"
+          }
+        });
+      } catch {
+        return new Response("Published-content sitemap is temporarily unavailable.", {
+          status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" }
+        });
+      }
+    }
+
     if (url.pathname === "/api/health") {
       return response({
         ok: true,
