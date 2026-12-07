@@ -4,7 +4,7 @@ import { Activity, ArrowRight, BookOpen, Building2, ChevronDown, ExternalLink, F
 
 type Region = "ALL" | "CENTRAL" | "MP" | "UP";
 type Language = "hi" | "en";
-type PublishedItem = { id: string; content_type: string; title: string; slug: string; summary: string | null; official_source_url: string; announcement_date: string | null; first_published_at: string | null; last_updated_at: string | null; next_review_at?: string | null; revision_count?: number; department_name_en: string | null; department_name_hi: string | null; level: string; state_code: string | null };
+type PublishedItem = { id: string; content_type: string; title: string; title_hi?: string | null; slug: string; summary: string | null; summary_hi?: string | null; article_body?: string | null; details_json?: string | null; official_source_url: string; announcement_date: string | null; first_published_at: string | null; last_updated_at: string | null; next_review_at?: string | null; revision_count?: number; department_name_en: string | null; department_name_hi: string | null; level: string; state_code: string | null };
 type GovernmentUnit = { id: string; level: string; state_code: string | null; unit_type: string; name_en: string; name_hi: string | null; official_url: string | null; verification_status: string };
 
 const copy = {
@@ -67,6 +67,45 @@ const governmentApps = [
   { name: "BHIM", purpose: "UPI payments through the official BHIM platform", purposeHi: "आधिकारिक BHIM मंच के माध्यम से UPI भुगतान", publisher: "NPCI", publisherHi: "NPCI", url: "https://www.bhimupi.org.in/" },
   { name: "Mission Shakti", purpose: "Information and access to women and child support services", purposeHi: "महिला और बाल सहायता सेवाओं की जानकारी और पहुँच", publisher: "Ministry of Women and Child Development", publisherHi: "महिला एवं बाल विकास मंत्रालय", url: "https://missionshakti.wcd.gov.in/" }
 ];
+
+
+function StructuredArticleDetails({ item, language }: { item: PublishedItem; language: Language }) {
+  const details = useMemo(() => {
+    if (!item.details_json) return {};
+    try {
+      const parsed: unknown = JSON.parse(item.details_json);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed as Record<string, unknown> : {};
+    } catch { return {}; }
+  }, [item.details_json]);
+  const labels: Record<string, [string, string]> = {
+    eligibility: ["पात्रता", "Eligibility"],
+    benefits: ["लाभ", "Benefits"],
+    documents: ["आवश्यक दस्तावेज़", "Required documents"],
+    applicationSteps: ["आवेदन प्रक्रिया", "Application steps"],
+    importantDates: ["महत्वपूर्ण तारीखें", "Important dates"],
+    vacancies: ["रिक्तियाँ", "Vacancies"],
+    qualifications: ["योग्यता", "Qualifications"],
+    ageLimit: ["आयु सीमा", "Age limit"],
+    fees: ["आवेदन शुल्क", "Application fees"],
+    examDates: ["परीक्षा तारीखें", "Exam dates"],
+    resultInstructions: ["परिणाम देखने की प्रक्रिया", "How to check the result"]
+  };
+  const sections = Object.entries(labels).flatMap(([key, label]) => {
+    const value = details[key];
+    if (!Array.isArray(value)) return [];
+    const entries = value.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
+    return entries.length ? [{ key, title: label[language === "hi" ? 0 : 1], entries }] : [];
+  });
+  if (!item.article_body && sections.length === 0) return null;
+  return <section className="article-structured-details" aria-label={language === "hi" ? "विस्तृत जानकारी" : "Detailed information"}>
+    {item.article_body && <div className="article-body-text">{item.article_body}</div>}
+    {sections.map(section => <article className="article-detail-section" key={section.key}>
+      <h2>{section.title}</h2>
+      <ul>{section.entries.map((entry, index) => <li key={index}>{entry}</li>)}</ul>
+    </article>)}
+  </section>;
+}
 
 export default function PublicSite() {
   const [region, setRegion] = useState<Region>(() => {
@@ -210,8 +249,8 @@ export default function PublicSite() {
         <div className="route-breadcrumb"><a href="/">Home</a> / <a href={routePath.startsWith("/yojana/") ? "/yojana/" : "/updates/"}>{routePath.startsWith("/yojana/") ? t.schemes : t.updates}</a> / {articleItem?.title ?? articleSlug}</div>
         {articleItem ? <>
           <span className="section-eyebrow">{articleItem.content_type.replace("_", " ").toUpperCase()} · VERIFIED PUBLISHED RECORD</span>
-          <h1>{articleItem.title}</h1>
-          <p className="route-description">{articleItem.summary || (language === "hi" ? "इस रिकॉर्ड के लिए विस्तृत सारांश उपलब्ध नहीं है। आधिकारिक सूचना के लिए मूल स्रोत देखें।" : "A detailed summary is not available for this record. Refer to the official source for complete information.")}</p>
+          <h1>{language === "hi" ? articleItem.title_hi || articleItem.title : articleItem.title}</h1>
+          <p className="route-description">{(language === "hi" ? articleItem.summary_hi || articleItem.summary : articleItem.summary) || (language === "hi" ? "इस रिकॉर्ड के लिए विस्तृत सारांश उपलब्ध नहीं है। आधिकारिक सूचना के लिए मूल स्रोत देखें।" : "A detailed summary is not available for this record. Refer to the official source for complete information.")}</p>
           <div className="article-facts">
             <div><small>{language === "hi" ? "विभाग" : "DEPARTMENT"}</small><strong>{articleItem.department_name_hi || articleItem.department_name_en || "—"}</strong></div>
             <div><small>{language === "hi" ? "घोषणा की तारीख" : "ANNOUNCEMENT"}</small><strong>{articleItem.announcement_date || (language === "hi" ? "उपलब्ध नहीं" : "Not provided")}</strong></div>
@@ -220,6 +259,7 @@ export default function PublicSite() {
             <div><small>{language === "hi" ? "अगली समीक्षा" : "NEXT REVIEW"}</small><strong>{articleItem.next_review_at || (language === "hi" ? "निर्धारित नहीं" : "Not scheduled")}</strong></div>
             <div><small>{language === "hi" ? "संशोधन" : "REVISIONS"}</small><strong>{articleItem.revision_count ?? 0}</strong></div>
           </div>
+          <StructuredArticleDetails item={articleItem} language={language}/>
           <div className="article-content-grid">
             <article className="article-guide-card">
               <span className="section-eyebrow">{language === "hi" ? "इस जानकारी को कैसे पढ़ें" : "HOW TO USE THIS UPDATE"}</span>
