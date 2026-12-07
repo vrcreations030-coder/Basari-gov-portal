@@ -38,30 +38,39 @@ export async function authenticateAdmin(request: Request, env: AdminAuthEnv): Pr
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!token) return { ok: false, status: 401, error: "Authentication required" };
 
+  let payload: import("jose").JWTPayload;
   try {
     let jwks = jwksCache.get(issuer);
     if (!jwks) {
       jwks = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
       jwksCache.set(issuer, jwks);
     }
-    const { payload } = await jwtVerify(token, jwks, {
+    const verified = await jwtVerify(token, jwks, {
       issuer,
       audience: env.CF_ACCESS_AUD,
       algorithms: ["RS256"]
     });
-    if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
-      return { ok: false, status: 401, error: "Required identity claims are missing" };
-    }
-    const admin = await env.DB.prepare(
-      "SELECT id, access_subject, email, display_name, role, status FROM admin_members WHERE access_subject = ? LIMIT 1"
-    ).bind(payload.sub).first<ActiveAdmin>();
-    if (!admin || admin.status !== "active" || admin.email.toLowerCase() !== payload.email.toLowerCase() || !isAdminRole(admin.role)) {
-      return { ok: false, status: 403, error: "This identity is not an active BASARI administrator" };
-    }
-    return { ok: true, admin };
+    payload = verified.payload;
   } catch {
     return { ok: false, status: 401, error: "Access identity could not be verified" };
   }
+
+  if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
+    return { ok: false, status: 401, error: "Required identity claims are missing" };
+  }
+
+  let admin: ActiveAdmin | null;
+  try {
+    admin = await env.DB.prepare(
+      "SELECT id, access_subject, email, display_name, role, status FROM admin_members WHERE access_subject = ? LIMIT 1"
+    ).bind(payload.sub).first<ActiveAdmin>();
+  } catch {
+    return { ok: false, status: 503, error: "Administrator registry is unavailable" };
+  }
+  if (!admin || admin.status !== "active" || admin.email.toLowerCase() !== payload.email.toLowerCase() || !isAdminRole(admin.role)) {
+    return { ok: false, status: 403, error: "This identity is not an active BASARI administrator" };
+  }
+  return { ok: true, admin };
 }
 
 export async function requireAdminPermission(
