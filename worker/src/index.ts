@@ -1023,6 +1023,29 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/admin/notifications") {
+      const auth = await requireAdminPermission(request, env, "alerts:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      try {
+        const [counts, rows] = await Promise.all([
+          env.DB.prepare("SELECT channel, status, COUNT(*) AS total FROM notification_jobs GROUP BY channel, status ORDER BY channel, status").all(),
+          env.DB.prepare(`
+            SELECT j.id, j.channel, j.template_category, j.status, j.attempts,
+                   j.last_error_code, j.scheduled_at, j.sent_at, j.created_at,
+                   c.title AS content_title, s.status AS subscriber_status
+            FROM notification_jobs j
+            JOIN content_items c ON c.id = j.content_id
+            JOIN alert_subscribers s ON s.id = j.subscriber_id
+            ORDER BY j.created_at DESC, j.id DESC
+            LIMIT 50
+          `).all()
+        ]);
+        return response({ counts: counts.results ?? [], jobs: rows.results ?? [], delivery_state: "queue_only", sending_enabled: false }, 200, origin);
+      } catch {
+        return response({ error: "Notification queue is unavailable" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/admin/summary") {
       const auth = await requireAdminPermission(request, env, "dashboard:read");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
