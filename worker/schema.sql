@@ -66,6 +66,7 @@ CREATE INDEX IF NOT EXISTS idx_content_published ON content_items(status, first_
 CREATE INDEX IF NOT EXISTS idx_content_hash ON content_items(content_hash);
 CREATE INDEX IF NOT EXISTS idx_content_status_updated ON content_items(status, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_content_type_updated ON content_items(content_type, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_content_type_status_date ON content_items(content_type, status, announcement_date);
 
 CREATE TABLE IF NOT EXISTS content_revisions (
   id TEXT PRIMARY KEY,
