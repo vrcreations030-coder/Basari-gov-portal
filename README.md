@@ -107,3 +107,8 @@ Department onboarding is super-admin-only. New units remain pending until a huma
 
 
 The Admin broadcast module includes a protected, read-only notification queue monitor. It deliberately does not send messages: WhatsApp/Telegram provider credentials, explicit opt-in, OTP verification, STOP handling and webhook verification must be configured and tested before outbound delivery is enabled.
+
+
+## Project status
+
+See [Current build status and production activation gates](docs/current-build-status.md) for what is implemented, what remains intentionally disabled, and the exact Cloudflare launch dependencies.
