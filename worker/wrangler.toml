@@ -11,6 +11,3 @@ ALLOWED_ORIGIN = "http://localhost:5173"
 binding = "DB"
 database_name = "basari-gov-portal"
 database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
-
-[triggers]
-crons = ["*/30 * * * *"]
