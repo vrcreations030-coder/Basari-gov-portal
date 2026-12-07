@@ -48,7 +48,7 @@ export default function PublicSite() {
   const [query, setQuery] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const t = copy[language];
-  const routePath = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const routePath = window.location.pathname.replace(/\/+$/, "") || "/";
   const routeContent: Record<string, { title: string; description: string; note: string }> = {
     "/yojana": { title: t.schemes, description: language === "hi" ? "योजनाओं की पात्रता, लाभ, आवश्यक दस्तावेज़ और आधिकारिक आवेदन प्रक्रिया।" : "Eligibility, benefits, required documents and official application steps.", note: t.empty },
     "/updates": { title: t.updates, description: language === "hi" ? "सरकारी भर्ती, परिणाम, नोटिस और घोषणाएँ।" : "Government recruitment, results, notices and announcements.", note: t.empty },
