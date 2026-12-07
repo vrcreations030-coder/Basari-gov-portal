@@ -23,6 +23,7 @@ Returns **published items only**. Draft, detected, rejected, archived, and appro
 Optional query parameters:
 - `region`: `CENTRAL`, `MP`, or `UP`
 - `type`: `scheme`, `recruitment`, `result`, `notice`, `news`, `service_update`, or `other`
+- `q`: optional case-insensitive search across published item titles and summaries; 1–120 characters
 - `limit`: integer from 1 to 50; defaults to 20
 - `offset`: integer from 0 to 10000; defaults to 0
 
@@ -30,7 +31,7 @@ The response includes publication/update dates, department names, and the offici
 
 Example:
 ```http
-GET /api/v1/content?region=MP&type=scheme&limit=20&offset=0
+GET /api/v1/content?region=MP&type=scheme&q=scholarship&limit=20&offset=0
 ```
 
 ## Security and data integrity
