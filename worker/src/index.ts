@@ -277,7 +277,7 @@ export default {
       const auth = await requireAdminPermission(request, env, "content:draft");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
       const length = Number(request.headers.get("content-length") ?? "0");
-      if (length > 16384) return response({ error: "Draft update is too large" }, 413, origin);
+      if (length > 32768) return response({ error: "Draft update is too large" }, 413, origin);
       let input: Record<string, unknown>;
       const reader = request.body?.getReader();
       if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
@@ -288,7 +288,7 @@ export default {
           const part = await reader.read();
           if (part.done) break;
           totalBytes += part.value.byteLength;
-          if (totalBytes > 16384) { await reader.cancel(); return response({ error: "Draft update is too large" }, 413, origin); }
+          if (totalBytes > 32768) { await reader.cancel(); return response({ error: "Draft update is too large" }, 413, origin); }
           chunks.push(part.value);
         }
         const bytes = new Uint8Array(totalBytes);
