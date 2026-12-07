@@ -14,6 +14,8 @@ type EditorialItem = {
   slug: string;
   summary: string | null;
   summary_hi: string | null;
+  article_body: string | null;
+  details_json: string | null;
   official_source_url: string;
   announcement_date: string | null;
   first_published_at: string | null;
@@ -50,10 +52,10 @@ export default function ContentPanel() {
   const [editing, setEditing] = useState<EditorialItem | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [editMessage, setEditMessage] = useState("");
-  const [editForm, setEditForm] = useState({ title: "", title_hi: "", slug: "", summary: "", summary_hi: "", official_source_url: "", announcement_date: "" });
+  const [editForm, setEditForm] = useState({ title: "", title_hi: "", slug: "", summary: "", summary_hi: "", article_body: "", details_json: "", official_source_url: "", announcement_date: "" });
   const [draftSaving, setDraftSaving] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
-  const [draft, setDraft] = useState({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", official_source_url: "", announcement_date: "" });
+  const [draft, setDraft] = useState({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", article_body: "", details_json: "", official_source_url: "", announcement_date: "" });
   const eligibleSources = sources.filter(source => source.enabled === 1 && source.terms_reviewed_at && source.robots_reviewed_at);
 
   useEffect(() => {
@@ -88,7 +90,7 @@ export default function ContentPanel() {
       if (!response.ok) throw new Error(data.error || "Draft could not be created.");
       setDraftMessage("Draft created. It is not published and requires review.");
       setDraftOpen(false);
-      setDraft({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", official_source_url: "", announcement_date: "" });
+      setDraft({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", article_body: "", details_json: "", official_source_url: "", announcement_date: "" });
       setStatus("drafted");
       setOffset(0);
       setRefresh(value => value + 1);
@@ -201,6 +203,8 @@ export default function ContentPanel() {
         <label>Official source URL<input required type="url" value={draft.official_source_url} onChange={event => setDraft(value => ({ ...value, official_source_url: event.target.value }))}/></label>
       </div>
       <label>Summary<textarea maxLength={1500} rows={3} value={draft.summary} onChange={event => setDraft(value => ({ ...value, summary: event.target.value }))}/></label>
+      <label>Article body (plain text; no HTML)<textarea maxLength={20000} rows={6} value={draft.article_body} onChange={event => setDraft(value => ({ ...value, article_body: event.target.value }))}/></label>
+      <label>Structured details JSON (optional)<textarea maxLength={12000} rows={5} placeholder='{"eligibility":["..."],"benefits":["..."],"documents":["..."]}' value={draft.details_json} onChange={event => setDraft(value => ({ ...value, details_json: event.target.value }))}/></label>
       <div className="cc-draft-form-actions"><button type="button" onClick={() => setDraftOpen(false)} disabled={draftSaving}>Cancel</button><button type="submit" disabled={draftSaving || eligibleSources.length === 0}>{draftSaving ? "Saving…" : "Save unpublished draft"}</button></div>
     </form>}
     <form className="cc-editorial-filters" onSubmit={event => { event.preventDefault(); setAppliedQuery(query.trim()); setOffset(0); }}>
@@ -238,11 +242,13 @@ export default function ContentPanel() {
           </div>
           <label>English summary<textarea rows={3} maxLength={1500} value={editForm.summary} onChange={event => setEditForm(value => ({ ...value, summary: event.target.value }))}/></label>
           <label>Hindi summary<textarea rows={3} maxLength={1500} value={editForm.summary_hi} onChange={event => setEditForm(value => ({ ...value, summary_hi: event.target.value }))}/></label>
+          <label>Article body (plain text; no HTML)<textarea rows={6} maxLength={20000} value={editForm.article_body} onChange={event => setEditForm(value => ({ ...value, article_body: event.target.value }))}/></label>
+          <label>Structured details JSON<textarea rows={5} maxLength={12000} value={editForm.details_json} onChange={event => setEditForm(value => ({ ...value, details_json: event.target.value }))}/></label>
           <div className="cc-draft-form-actions"><button type="button" disabled={editSaving} onClick={() => setEditing(null)}>Cancel</button><button type="submit" disabled={editSaving}>{editSaving ? "Saving…" : "Save new revision"}</button></div>
         </form>}
         <div className="cc-editorial-actions">{item.status === "drafted" && <button type="button" onClick={() => {
           setEditing(item); setEditMessage("");
-          setEditForm({ title: item.title, title_hi: item.title_hi || "", slug: item.slug, summary: item.summary || "", summary_hi: item.summary_hi || "", official_source_url: item.official_source_url, announcement_date: item.announcement_date || "" });
+          setEditForm({ title: item.title, title_hi: item.title_hi || "", slug: item.slug, summary: item.summary || "", summary_hi: item.summary_hi || "", article_body: item.article_body || "", details_json: item.details_json || "", official_source_url: item.official_source_url, announcement_date: item.announcement_date || "" });
         }}>Edit draft</button>}{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}{safeExternalUrl(item.official_source_url) && <a href={safeExternalUrl(item.official_source_url)!} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a>}</div>
       </article>)}</div><div className="cc-editorial-pagination"><button type="button" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button><span>Records {offset + (items.length ? 1 : 0)}–{offset + items.length}</span><button type="button" disabled={!hasMore} onClick={() => setOffset(value => value + 50)}>Next</button></div></>}
   </section>;
