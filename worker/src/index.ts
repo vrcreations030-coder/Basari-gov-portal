@@ -323,6 +323,8 @@ export default {
         if (registeredUrl.protocol !== "https:" || registeredUrl.origin !== officialUrl.origin) {
           return response({ error: "Official source URL must use the reviewed source hostname" }, 400, origin);
         }
+        const existingSlug = await env.DB.prepare("SELECT 1 AS present FROM content_items WHERE slug = ? LIMIT 1").bind(slug).first();
+        if (existingSlug) return response({ error: "This article slug is already in use" }, 409, origin);
         const statements = [
           env.DB.prepare(`
             INSERT INTO content_items
