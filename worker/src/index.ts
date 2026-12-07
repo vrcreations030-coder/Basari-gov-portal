@@ -179,6 +179,36 @@ export default {
       }
     }
 
+    const revisionMatch = url.pathname.match(/^\/api\/admin\/content\/([A-Za-z0-9_-]{1,128})\/revisions$/);
+    if (revisionMatch) {
+      const auth = await requireAdminPermission(request, env, "content:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      try {
+        const contentId = revisionMatch[1];
+        const limit = Number(url.searchParams.get("limit") ?? "20");
+        const offset = Number(url.searchParams.get("offset") ?? "0");
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50 || !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+          return response({ error: "Invalid pagination values" }, 400, origin);
+        }
+        const rows = await env.DB.prepare(`
+          SELECT r.id, r.revision_number, r.change_summary, r.created_at
+          FROM content_revisions r
+          JOIN content_items c ON c.id = r.content_id
+          WHERE c.id = ?
+          ORDER BY r.revision_number DESC
+          LIMIT ? OFFSET ?
+        `).bind(contentId, limit + 1, offset).all();
+        const allRevisions = rows.results ?? [];
+        const revisions = allRevisions.slice(0, limit);
+        return response({
+          revisions,
+          pagination: { limit, offset, returned: revisions.length, has_more: allRevisions.length > limit }
+        }, 200, origin);
+      } catch {
+        return response({ error: "Content revision history is unavailable" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/admin/audit") {
       const auth = await requireAdminPermission(request, env, "audit:read");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
