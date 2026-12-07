@@ -48,12 +48,77 @@
       "directoryCountObserved": 53,
       "status": "discovery_only",
       "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-union-attached-offices",
+      "scope": "central",
+      "entityType": "attached_office",
+      "url": "https://igod.gov.in/ug/E005/organizations",
+      "directoryCountObserved": 287,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-mp-directorates",
+      "scope": "MP",
+      "entityType": "directorate",
+      "url": "https://igod.gov.in/sg/MP/E004/organizations",
+      "directoryCountObserved": 15,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-up-directorates",
+      "scope": "UP",
+      "entityType": "directorate",
+      "url": "https://igod.gov.in/sg/UP/E004/organizations",
+      "directoryCountObserved": 13,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-mp-attached-offices",
+      "scope": "MP",
+      "entityType": "attached_office",
+      "url": "https://igod.gov.in/sg/MP/E005/organizations",
+      "directoryCountObserved": 4,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-up-commissions",
+      "scope": "UP",
+      "entityType": "commission",
+      "url": "https://igod.gov.in/sg/UP/E013/organizations",
+      "directoryCountObserved": 7,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-mp-commissions",
+      "scope": "MP",
+      "entityType": "commission",
+      "url": "https://igod.gov.in/sg/MP/E013/organizations",
+      "directoryCountObserved": 7,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
+    },
+    {
+      "id": "igod-up-statutory-bodies",
+      "scope": "UP",
+      "entityType": "statutory_body",
+      "url": "https://igod.gov.in/sg/UP/E051/organizations",
+      "directoryCountObserved": 10,
+      "status": "discovery_only",
+      "verifiedOfficialSitesRequired": true
     }
   ],
   "notes": [
     "Directory counts are observed counts, not a substitute for importing and validating individual records.",
     "Ministries, departments and independent departments remain distinct entity types.",
     "State directories also contain attached offices, directorates, boards, autonomous bodies and other organizations; add these as separate entity types rather than inflating department totals.",
-    "No official URL for an individual unit should be inferred from its display name."
+    "No official URL for an individual unit should be inferred from its display name.",
+    "Additional directory categories broaden coverage beyond departments. Observed counts are point-in-time directory results and may include nested category entries; do not sum them into department totals.",
+    "State directorates, attached offices, commissions, statutory bodies and boards must be modeled as separate organization types."
   ]
 }
