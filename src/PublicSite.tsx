@@ -218,7 +218,12 @@ export default function PublicSite() {
         <aside className="public-side-cards"><div className="info-widget"><div className="widget-heading"><span><Activity size={17}/>{t.weather}</span><small>LIVE DATA</small></div><strong>—</strong><p>{t.pending}</p></div><div className="info-widget metals"><div className="widget-heading"><span><Globe2 size={17}/>{t.metals}</span><small>LIVE DATA</small></div><div className="metal-values"><span>GOLD <b>—</b></span><span>SILVER <b>—</b></span></div><p>{t.pending}</p></div></aside>
       </section>
       <section className="public-section services-section"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL DESTINATIONS</span><h2>{t.quick}</h2></div><a href="/citizen-services/">{t.all} <ArrowRight size={15}/></a></div><div className="service-grid">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div></section>
-</>}    </main>
+</> : <section className="route-content not-found-page">
+        <span className="section-eyebrow">BASARI INFORMATION DIRECTORY</span>
+        <h1>404 · {language === "hi" ? "पृष्ठ नहीं मिला" : "Page not found"}</h1>
+        <p className="route-description">{language === "hi" ? "यह पता उपलब्ध नहीं है या पृष्ठ स्थानांतरित कर दिया गया है।" : "This address is unavailable or the page may have moved."}</p>
+        <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
+      </section>}    </main>
     <nav className="public-bottom-nav" aria-label="Mobile navigation">
       <a href="/"><Home size={17}/><span>{language === "hi" ? "होम" : "Home"}</span></a>
       <a href="/yojana/"><BookOpen size={17}/><span>{language === "hi" ? "योजनाएँ" : "Schemes"}</span></a>
