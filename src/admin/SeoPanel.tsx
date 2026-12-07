@@ -3,7 +3,7 @@ import { Activity, ExternalLink, Globe2, RefreshCw, ShieldCheck } from "lucide-r
 import { apiUrl } from "../api";
 
 type Check = { key: string; label: string; detail: string; path: string; api?: boolean };
-type Result = { key: string; label: string; detail: string; path: string; status: "checking" | "ok" | "warning" | "error"; http: string };
+type Result = { key: string; label: string; detail: string; path: string; api?: boolean; status: "checking" | "ok" | "warning" | "error"; http: string };
 
 const checks: Check[] = [
   { key: "robots", label: "Robots policy", detail: "Public crawler rules and admin/API exclusions.", path: "/robots.txt" },
