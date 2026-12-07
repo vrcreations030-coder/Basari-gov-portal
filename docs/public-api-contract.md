@@ -6,7 +6,7 @@ All responses are JSON. The Worker currently exposes read-only GET endpoints; it
 
 ## GET /summary
 
-Returns aggregate counts for active government units, content grouped by status, and sources grouped by health status. Requires the D1 schema to be applied. Returns HTTP 503 with `database_not_configured` when D1 is not ready.
+Returns public-safe aggregate counts for verified active government units, published content only, and enabled-source health only. Internal draft and review workflow counts are available only through the protected admin summary endpoint. Requires the D1 schema to be applied. Returns HTTP 503 with `database_not_configured` when D1 is not ready.
 
 ## GET /departments
 
@@ -14,7 +14,7 @@ Optional query parameters:
 - `level`: `central` or `state`
 - `state`: `MP` or `UP`
 
-Returns active directory records only. The API does not invent missing department records; an empty array is a valid result before the official registry import.
+Returns active, individually verified directory records only. Unverified/pending records are not exposed publicly. The API does not invent missing department records; an empty array is a valid result before the official registry import.
 
 ## GET /content
 
