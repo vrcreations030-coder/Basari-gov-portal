@@ -66,8 +66,25 @@ export default function AdminCommandCenter(){
   {showDetails&&<div className="cc-detail-drawer"><div><b>System implementation status</b><button onClick={()=>setShowDetails(false)}><X size={17}/></button></div><p>Dashboard data is intentionally blank until the D1 database is provisioned and verified records are imported.</p><ul><li><CheckCircle2/> React + TypeScript admin shell</li><li><CheckCircle2/> Read-only Worker API foundation</li><li><CheckCircle2/> D1 migration and RBAC permission matrix</li><li><AlertTriangle/> Cloudflare Access JWT verification pending</li><li><AlertTriangle/> D1 binding and deployment pending</li></ul></div>}
  </div>;
 }
+type AdminSummary = { status: string; departments: Array<{ total: number }>; posts: Array<{ status: string; total: number }>; sources: Array<{ health_status: string; total: number }> };
 function Overview({onGo}:{onGo:(id:ModuleId)=>void}){
- const tiles=[["Published content","—","No verified content imported",FileText],["Departments monitored","0","Source registry not activated",Building2],["Items awaiting review","0","No content ingested",FileCheck2],["Alert subscribers","0","Consent service not connected",Users],["Source health","—","No sources enabled",Activity],["Database status","Pending","D1 provisioning required",Database]] as const;
+ const [summary,setSummary]=useState<AdminSummary|null>(null);
+ const [metricsState,setMetricsState]=useState<"loading"|"ready"|"unavailable">("loading");
+ useEffect(()=>{
+  const controller=new AbortController();
+  fetch("/api/admin/summary",{signal:controller.signal,headers:{Accept:"application/json"}})
+   .then(async response=>{if(!response.ok)throw new Error("Metrics unavailable");return response.json() as Promise<AdminSummary>})
+   .then(data=>{setSummary(data);setMetricsState("ready")})
+   .catch(()=>{if(!controller.signal.aborted){setSummary(null);setMetricsState("unavailable")}});
+  return ()=>controller.abort();
+ },[]);
+ const format=(value:number)=>new Intl.NumberFormat("en-IN").format(value);
+ const published=summary?.posts.find(x=>x.status==="published")?.total??0;
+ const pending=summary?.posts.filter(x=>["detected","extracted","analyzed","drafted","verification","approved"].includes(x.status)).reduce((sum,x)=>sum+x.total,0)??0;
+ const departmentCount=summary?.departments.reduce((sum,x)=>sum+x.total,0)??0;
+ const sourceCount=summary?.sources.reduce((sum,x)=>sum+x.total,0)??0;
+ const healthyCount=summary?.sources.find(x=>x.health_status==="healthy")?.total??0;
+ const tiles=[["Published content",metricsState==="ready"?format(published):"—",metricsState==="ready"?"Published records only":"Protected metrics unavailable",FileText],["Departments monitored",metricsState==="ready"?format(departmentCount):"—",metricsState==="ready"?"Active government units":"Protected metrics unavailable",Building2],["Items awaiting review",metricsState==="ready"?format(pending):"—",metricsState==="ready"?"Non-published workflow records":"Protected metrics unavailable",FileCheck2],["Alert subscribers","—","Consent service not connected",Users],["Source health",metricsState==="ready"?`${format(healthyCount)} / ${format(sourceCount)} healthy`:"—",metricsState==="ready"?"Registered source health":"Protected metrics unavailable",Activity],["Database status",metricsState==="ready"?"Connected":metricsState==="loading"?"Checking":"Unavailable",metricsState==="ready"?"Admin API responded":"D1 / API connection required",Database]] as const;
  return <>
   <section className="cc-integrity"><div><ShieldCheck size={21}/></div><span><b>Integrity mode is active</b><small>Only verified database records will populate totals. No demo metrics, fake live status or unverified government updates.</small></span><label>DATA INTEGRITY ON</label></section>
   <section className="cc-kpis">{tiles.map(([label,value,note,Icon])=><article key={label}><div><span>{label}</span><Icon size={17}/></div><strong>{value}</strong><small>{note}</small></article>)}</section>
