@@ -146,6 +146,9 @@ export default function PublicSite() {
   const articleSlug = routePath.startsWith("/yojana/") || routePath.startsWith("/news/") ? routePath.split("/").filter(Boolean).at(-1) ?? "" : "";
   const routeRegion = routePath === "/state/madhya-pradesh" ? "MP" : routePath === "/state/uttar-pradesh" ? "UP" : routePath === "/central" ? "CENTRAL" : region;
   const isDepartmentRoute = routePath === "/departments" || routePath === "/central" || routePath.startsWith("/state/");
+  const isNotFoundRoute = !page && !articleSlug && !isSearchPage && routePath !== "/";
+  const isUnavailableArticle = Boolean(articleSlug) && !articleLoading && !articleItem;
+  const shouldNoIndex = isSearchPage || isNotFoundRoute || isUnavailableArticle;
   useEffect(() => {
     if (!isDepartmentRoute) { setDepartments([]); return; }
     const controller = new AbortController();
@@ -218,7 +221,7 @@ export default function PublicSite() {
     setMeta('meta[property="og:url"]', "content", canonicalUrl);
     setMeta('meta[property="og:type"]', "content", articleItem ? "article" : "website");
     setMeta('meta[name="twitter:card"]', "content", "summary");
-    setMeta('meta[name="robots"]', "content", isSearchPage ? "noindex,follow" : "index,follow");
+    setMeta('meta[name="robots"]', "content", shouldNoIndex ? "noindex,follow" : "index,follow");
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");
@@ -227,7 +230,7 @@ export default function PublicSite() {
     }
     canonical.href = canonicalUrl;
     document.documentElement.lang = language;
-  }, [language, page?.title, page?.description, t.intro, articleItem, isSearchPage]);
+  }, [language, page?.title, page?.description, t.intro, articleItem, isSearchPage, shouldNoIndex]);
 
 
   const links = useMemo(() => [
