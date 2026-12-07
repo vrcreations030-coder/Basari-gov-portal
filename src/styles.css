@@ -279,3 +279,13 @@
 .cc-draft-form-actions button[type="submit"]{background:#1b6962;border-color:#348f82;color:#f0fffb}
 .cc-draft-form-actions button:disabled{opacity:.5}
 @media(max-width:560px){.cc-editorial-head-actions{width:100%}.cc-editorial-head-actions button{flex:1}.cc-draft-grid{grid-template-columns:1fr}.cc-draft-form{padding:13px}}
+
+
+/* Independent editorial review and publication controls */
+.cc-review-actions { display:grid; gap:9px; width:100%; margin-top:12px; padding:12px; border:1px solid rgba(124,158,204,.18); border-radius:12px; background:rgba(8,16,30,.72); }
+.cc-review-actions label { display:grid; gap:6px; color:#9db1ce; font-size:11px; font-weight:700; }
+.cc-review-actions textarea, .cc-review-actions input { width:100%; box-sizing:border-box; border:1px solid rgba(124,158,204,.22); border-radius:8px; padding:9px 10px; color:#e7f0ff; background:#091426; font:inherit; }
+.cc-review-actions > div { display:flex; flex-wrap:wrap; gap:8px; }
+.cc-review-actions button { border:1px solid rgba(90,191,164,.25); border-radius:8px; padding:9px 12px; color:#b8f1dc; background:rgba(34,129,103,.15); font-size:11px; font-weight:800; cursor:pointer; }
+.cc-review-actions button + button { border-color:rgba(214,128,111,.25); color:#f2b7aa; background:rgba(157,70,62,.14); }
+.cc-review-actions button:disabled { opacity:.5; cursor:wait; }
