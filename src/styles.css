@@ -33,8 +33,8 @@
 .public-bottom-nav{display:none}
 @media(max-width:760px){
 .public-bottom-nav{position:sticky;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #dfe8e9;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px #163a480d}
-.public-bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:#527078;font-size:17px;line-height:1.2}
-.public-bottom-nav a span{font-size:8px;font-weight:600}
+.public-bottom-nav a,.public-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:#527078;font-size:17px;line-height:1.2;background:transparent;border:0;padding:2px 0;font-family:inherit}
+.public-bottom-nav a span,.public-bottom-nav button span{font-size:8px;font-weight:600}
 .search-results-page .route-description strong{color:#244b54;overflow-wrap:anywhere}
 }
 
