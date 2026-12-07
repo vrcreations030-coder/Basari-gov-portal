@@ -6,6 +6,7 @@ const [worker, authz, schema] = await Promise.all([
   readFile(new URL("../schema.sql", import.meta.url), "utf8")
 ]);
 
+const editorBlock = authz.match(/editor:\s*\[([\s\S]*?)\n  \],/);
 const checks = [
   ["review route requires dedicated permission", worker.includes('requireAdminPermission(request, env, "content:review")')],
   ["review cannot be performed by draft creator", worker.includes("creator.actor_id <> ?")],
@@ -21,7 +22,7 @@ const checks = [
   ["draft creation/edit requires reviewed source policy", worker.includes("!current.terms_reviewed_at || !current.robots_reviewed_at")],
   ["review event table exists in canonical schema", schema.includes("CREATE TABLE IF NOT EXISTS content_review_events (")],
   ["source policy evidence table exists in canonical schema", schema.includes("CREATE TABLE IF NOT EXISTS source_policy_reviews (")],
-  ["editor permission does not grant source management", !authz.includes('"sources:manage"') || !authz.includes('editor: [\n    "dashboard:read", "departments:read", "sources:read",\n    "content:read"')]
+  ["editor permission does not grant source management", Boolean(editorBlock) && !editorBlock[1].includes('"sources:manage"')],
 ];
 
 const failures = checks.filter(([, ok]) => !ok);
