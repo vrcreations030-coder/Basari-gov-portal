@@ -83,3 +83,42 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_events(created_at);
+
+CREATE TABLE IF NOT EXISTS alert_subscribers (
+  id TEXT PRIMARY KEY,
+  phone_e164 TEXT NOT NULL UNIQUE,
+  phone_verified_at TEXT,
+  consent_at TEXT,
+  consent_source TEXT,
+  consent_text_version TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','paused','unsubscribed')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS alert_preferences (
+  subscriber_id TEXT NOT NULL REFERENCES alert_subscribers(id) ON DELETE CASCADE,
+  geography TEXT NOT NULL CHECK (geography IN ('MP','UP','CENTRAL')),
+  category TEXT NOT NULL,
+  delivery_mode TEXT NOT NULL DEFAULT 'daily' CHECK (delivery_mode IN ('instant','daily','weekly')),
+  PRIMARY KEY(subscriber_id,geography,category)
+);
+
+CREATE TABLE IF NOT EXISTS notification_jobs (
+  id TEXT PRIMARY KEY,
+  subscriber_id TEXT NOT NULL REFERENCES alert_subscribers(id),
+  content_id TEXT NOT NULL REFERENCES content_items(id),
+  channel TEXT NOT NULL CHECK (channel IN ('whatsapp','telegram','email')),
+  template_category TEXT,
+  status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sent','delivered','failed','cancelled')),
+  provider_message_id TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error_code TEXT,
+  scheduled_at TEXT,
+  sent_at TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(subscriber_id,content_id,channel)
+);
+
+CREATE INDEX IF NOT EXISTS idx_subscriber_status ON alert_subscribers(status);
+CREATE INDEX IF NOT EXISTS idx_notification_queue ON notification_jobs(status,scheduled_at);
