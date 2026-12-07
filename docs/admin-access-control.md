@@ -35,7 +35,7 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Treat URLs read from D1/API records as untrusted. The frontend `safeExternalUrl` helper permits only HTTP(S), rejects embedded credentials and oversized values, and is used before rendering official-source links. This is defense-in-depth; ingestion must still validate destination hosts and redirects.
 - Use CSRF protection if cookie-based sessions are ever introduced; prefer the Access identity boundary for the first deployment.
 - Restrict CORS to the exact production frontend origin, but do not treat CORS as authentication.
-- Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data.
+- Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data. Audit metadata must be allowlisted, size-limited, and must never contain secrets or raw personal data. Do not expose IP hashes to the browser.
 - Back up D1 and test restore procedures.
 - Admin write endpoints remain disabled. Before adding them, implement action-level validation, audit logging, abuse controls and explicit confirmation for high-impact changes.
 
@@ -49,6 +49,8 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Read-only source registry endpoint: `GET /api/admin/sources` requires `sources:read`.
 - Read-only department registry endpoint: `GET /api/admin/departments` requires `departments:read`.
 - Read-only editorial register endpoint: `GET /api/admin/content` requires `content:read`, validates status/type/search/pagination filters, and returns draft/review/published metadata without exposing write operations.
+- Read-only audit endpoint: `GET /api/admin/audit` requires `audit:read` (currently super-admin only), validates exact action/entity filters and pagination, and excludes IP hashes from its response.
+- Security & System screen consumes the audit endpoint. It shows an honest empty state when no events exist; no sample activity is fabricated.
 - Admin Content Command screen consumes the protected endpoint, supports status/type/search filters, and links to public articles only when the record is published. It is read-only; edits, approvals and publishing remain disabled.
 - The Department Control screen uses these protected endpoints to show registry records; it cannot enable, edit or scan a source.
 - Admin frontend: fails closed until `/api/admin/me` confirms an active administrator.
