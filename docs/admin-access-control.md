@@ -49,9 +49,10 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Read-only source registry endpoint: `GET /api/admin/sources` requires `sources:read`.
 - Read-only department registry endpoint: `GET /api/admin/departments` requires `departments:read`.
 - Read-only editorial register endpoint: `GET /api/admin/content` requires `content:read`, validates status/type/search/pagination filters, and returns draft/review/published metadata without exposing write operations.
+- Read-only content revision endpoint: `GET /api/admin/content/:id/revisions` requires `content:read`, validates the record identifier and pagination, and returns revision number, change summary and timestamp only; internal snapshot storage keys are not exposed.
 - Read-only audit endpoint: `GET /api/admin/audit` requires `audit:read` (currently super-admin only), validates exact action/entity filters and pagination, and excludes IP hashes from its response.
 - Security & System screen consumes the audit endpoint. It shows an honest empty state when no events exist; no sample activity is fabricated.
-- Admin Content Command screen consumes the protected endpoint, supports status/type/search filters, and links to public articles only when the record is published. It is read-only; edits, approvals and publishing remain disabled.
+- Admin Content Command screen consumes the protected endpoint, supports status/type/search filters, and links to public articles only when the record is published. It is read-only; edits, approvals and publishing remain disabled. It loads revision history on demand and displays only recorded summaries and timestamps.
 - The Department Control screen uses these protected endpoints to show registry records; it cannot enable, edit or scan a source.
 - Admin frontend: fails closed until `/api/admin/me` confirms an active administrator.
 - Owner setup still required: set `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` as Worker variables, create the Cloudflare Access application, enforce MFA, and add the owner's Access subject/email as an active `super_admin` record.
