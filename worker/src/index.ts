@@ -191,7 +191,7 @@ export default {
             ? "u.state_code = ?"
             : "1 = 1";
         const sql = `
-          SELECT c.id, c.content_type, c.title, c.slug, c.summary,
+          SELECT c.id, c.content_type, c.title, c.title_hi, c.slug, c.summary, c.summary_hi,
                  c.official_source_url, c.announcement_date,
                  c.first_published_at, c.last_updated_at,
                  u.name_en AS department_name_en, u.name_hi AS department_name_hi,
