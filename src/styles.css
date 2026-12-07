@@ -13,6 +13,9 @@
 
 /* Public information portal */
 .public-shell{min-height:100vh;background:#f4f6f8;color:#152334;font-family:'DM Sans','Noto Sans Devanagari',sans-serif}
+.public-shell :focus-visible{outline:3px solid #0b8585;outline-offset:3px}
+.skip-to-content{position:fixed;top:8px;left:8px;z-index:1000;padding:10px 14px;border-radius:8px;background:#102b3a;color:#fff;font-size:13px;font-weight:700;text-decoration:none;transform:translateY(-160%);transition:transform .15s ease}
+.skip-to-content:focus{transform:translateY(0)}
 .public-topline{height:34px;background:#102b3a;color:#c5d7df;display:flex;align-items:center;justify-content:space-between;padding:0 max(5vw,20px);font-size:10px;letter-spacing:.2px}
 .public-topline>span,.topline-right{display:flex;align-items:center;gap:7px}.public-topline svg{color:#7fd3bd}.topline-right button{border:0;border-left:1px solid #49606a;background:none;color:#e6f1f3;padding:0 0 0 10px;font-size:10px}
 .public-header{height:78px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(5vw,20px);border-bottom:1px solid #e6ebef;position:relative;z-index:5}
