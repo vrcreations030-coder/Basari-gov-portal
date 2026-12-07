@@ -38,11 +38,13 @@ export default function ContentPanel() {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [message, setMessage] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     setState("loading");
-    const params = new URLSearchParams({ limit: "50", offset: "0" });
+    const params = new URLSearchParams({ limit: "50", offset: String(offset) });
     if (status !== "ALL") params.set("status", status);
     if (type !== "ALL") params.set("type", type);
     if (appliedQuery) params.set("q", appliedQuery);
@@ -53,9 +55,10 @@ export default function ContentPanel() {
       if (!response.ok) throw new Error(response.status === 403
         ? "Your administrator role does not have permission to read editorial records."
         : "Editorial records are unavailable. Check D1 and your administrator access.");
-      return response.json() as Promise<{ items?: EditorialItem[] }>;
+      return response.json() as Promise<{ items?: EditorialItem[]; pagination?: { returned?: number } }>;
     }).then(data => {
       setItems(Array.isArray(data.items) ? data.items : []);
+      setHasMore((data.pagination?.returned ?? 0) === 50);
       setMessage("");
       setState("ready");
     }).catch(error => {
@@ -65,16 +68,16 @@ export default function ContentPanel() {
       }
     });
     return () => controller.abort();
-  }, [status, type, appliedQuery, refresh]);
+  }, [status, type, appliedQuery, refresh, offset]);
 
   return <section className="cc-editorial">
     <div className="cc-editorial-head">
       <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Read-only view of drafts, reviews and published records. No edit or publish action is exposed here.</p></div>
       <button onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button>
     </div>
-    <form className="cc-editorial-filters" onSubmit={event => { event.preventDefault(); setAppliedQuery(query.trim()); }}>
-      <label><span>Status</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="ALL">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
-      <label><span>Content type</span><select value={type} onChange={event => setType(event.target.value)}><option value="ALL">All types</option>{types.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
+    <form className="cc-editorial-filters" onSubmit={event => { event.preventDefault(); setAppliedQuery(query.trim()); setOffset(0); }}>
+      <label><span>Status</span><select value={status} onChange={event => { setStatus(event.target.value); setOffset(0); }}><option value="ALL">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
+      <label><span>Content type</span><select value={type} onChange={event => { setType(event.target.value); setOffset(0); }}><option value="ALL">All types</option>{types.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
       <label className="cc-editorial-search"><span>Search title / summary</span><div><Search size={15}/><input value={query} maxLength={120} onChange={event => setQuery(event.target.value)} placeholder="Hindi or English keywords"/></div></label>
       <button type="submit">Apply filters</button>
     </form>
@@ -82,12 +85,12 @@ export default function ContentPanel() {
     {state === "loading" ? <div className="cc-editorial-empty">Loading protected editorial records…</div>
       : state === "error" ? <div className="cc-editorial-empty error">{message}</div>
       : items.length === 0 ? <div className="cc-editorial-empty">No editorial records match these filters. The database may not contain imported records yet.</div>
-      : <div className="cc-editorial-list">{items.map(item => <article key={item.id}>
+      : <><div className="cc-editorial-list">{items.map(item => <article key={item.id}>
         <div className="cc-editorial-row-head"><span className="cc-editorial-type">{item.content_type.replace("_", " ")}</span><span className={"cc-editorial-status status-" + item.status}>{item.status}</span><span className={"cc-editorial-risk risk-" + item.risk_level}>{item.risk_level} risk</span></div>
         <h3>{item.title}</h3>{item.title_hi && item.title_hi !== item.title && <h4>{item.title_hi}</h4>}
         {(item.summary || item.summary_hi) && <p>{item.summary_hi || item.summary}</p>}
         <div className="cc-editorial-meta"><span>{item.department_name_en || item.department_name_hi || "Department not recorded"}</span><span>Updated: {item.updated_at}</span><span>Revisions: {item.revision_count}</span></div>
         <div className="cc-editorial-actions">{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}<a href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a></div>
-      </article>)}</div>}
+      </article>)}</div><div className="cc-editorial-pagination"><button type="button" disabled={offset === 0 || state === "loading"} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button><span>Records {offset + (items.length ? 1 : 0)}–{offset + items.length}</span><button type="button" disabled={!hasMore || state === "loading"} onClick={() => setOffset(value => value + 50)}>Next</button></div></>}
   </section>;
 }
