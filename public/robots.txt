@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://basari.in/sitemap.xml
+# Add the sitemap URL after the production domain is confirmed.
