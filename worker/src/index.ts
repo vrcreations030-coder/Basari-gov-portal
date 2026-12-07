@@ -74,7 +74,7 @@ export default {
     if (request.method !== "GET" && request.method !== "POST" && request.method !== "PUT") {
       return response({ error: "Method not allowed" }, 405, origin);
     }
-    if (request.method === "POST" && url.pathname !== "/api/admin/content") {
+    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources"].includes(url.pathname)) {
       return response({ error: "Method not allowed" }, 405, origin);
     }
     if (request.method === "PUT" && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}$/.test(url.pathname)) {
@@ -162,6 +162,75 @@ export default {
           role: auth.admin.role
         }
       }, 200, origin);
+    }
+
+    if (url.pathname === "/api/admin/sources" && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return response({ error: "Content-Type must be application/json" }, 415, origin);
+      const auth = await requireAdminPermission(request, env, "sources:manage");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      const length = Number(request.headers.get("content-length") ?? "0");
+      if (length > 8192) return response({ error: "Source candidate payload is too large" }, 413, origin);
+      let input: Record<string, unknown>;
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 8192) { await reader.cancel(); return response({ error: "Source candidate payload is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+      const allowed = new Set(["unit_id", "source_name", "source_type", "source_url", "scan_interval_minutes"]);
+      if (Object.keys(input).some(key => !allowed.has(key)) ||
+          typeof input.unit_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(input.unit_id) ||
+          typeof input.source_name !== "string" || input.source_name.trim().length < 2 || input.source_name.trim().length > 180 ||
+          typeof input.source_type !== "string" || !["website", "rss", "api", "pdf_index", "press_release", "gazette"].includes(input.source_type) ||
+          typeof input.source_url !== "string" || input.source_url.length > 2048 ||
+          !Number.isInteger(input.scan_interval_minutes) || (input.scan_interval_minutes as number) < 30 || (input.scan_interval_minutes as number) > 10080) {
+        return response({ error: "Source candidate fields are invalid" }, 400, origin);
+      }
+      let sourceUrl: URL;
+      try {
+        sourceUrl = new URL(input.source_url);
+        if (sourceUrl.protocol !== "https:" || sourceUrl.username || sourceUrl.password || sourceUrl.port ||
+            sourceUrl.hostname.length > 253 || !sourceUrl.hostname.includes(".") || sourceUrl.hostname.endsWith(".") ||
+            sourceUrl.hostname === "localhost" || sourceUrl.hostname.endsWith(".local") ||
+            sourceUrl.hostname.split(".").some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) throw new Error("Invalid HTTPS URL");
+      } catch { return response({ error: "Source URL must be a valid public HTTPS URL without credentials or a custom port" }, 400, origin); }
+      const department = await env.DB.prepare("SELECT id, official_url, is_active, verification_status FROM government_units WHERE id=? LIMIT 1")
+        .bind(input.unit_id).first<{ id: string; official_url: string | null; is_active: number; verification_status: string }>();
+      if (!department || department.is_active !== 1 || department.verification_status !== "verified" || !department.official_url) {
+        return response({ error: "Choose an active, verified department with an official HTTPS website" }, 409, origin);
+      }
+      try {
+        const departmentUrl = new URL(department.official_url);
+        if (departmentUrl.protocol !== "https:" || departmentUrl.hostname.toLowerCase() !== sourceUrl.hostname.toLowerCase()) {
+          return response({ error: "Candidate URL must use the exact verified department hostname" }, 400, origin);
+        }
+      } catch { return response({ error: "Department official website is invalid" }, 409, origin); }
+      const id = crypto.randomUUID();
+      try {
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO source_registry (id,unit_id,source_type,source_url,source_name,scan_interval_minutes,health_status,enabled,terms_reviewed_at,robots_reviewed_at) VALUES (?,?,?,?,?,?, 'pending',0,NULL,NULL)")
+            .bind(id, input.unit_id, input.source_type, sourceUrl.toString(), input.source_name.trim(), input.scan_interval_minutes),
+          env.DB.prepare("INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) VALUES (?,?, 'source.candidate_created','source',?,?)")
+            .bind(crypto.randomUUID(), auth.admin.id, id, JSON.stringify({ source_name: input.source_name.trim(), status: "disabled_candidate" }))
+        ]);
+        return response({ source: { id, source_name: input.source_name.trim(), source_type: input.source_type, source_url: sourceUrl.toString(), enabled: 0, health_status: "pending", terms_reviewed_at: null, robots_reviewed_at: null } }, 201, origin);
+      } catch {
+        return response({ error: "Source candidate could not be saved; the URL may already be registered" }, 409, origin);
+      }
     }
 
     if (url.pathname === "/api/admin/sources") {
