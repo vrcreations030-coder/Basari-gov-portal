@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowRight, BookOpen, Building2, ChevronDown, ExternalLink, FileCheck2, FileText, Globe2, Menu, Search, ShieldCheck, Smartphone, X } from "lucide-react";
 
 type Region = "ALL" | "CENTRAL" | "MP" | "UP";
@@ -62,6 +62,20 @@ export default function PublicSite() {
     "/contact": { title: language === "hi" ? "संपर्क करें" : "Contact BASARI", description: language === "hi" ? "सुधार, स्रोत सत्यापन या वेबसाइट संबंधी सुझाव भेजें।" : "Send corrections, source-verification requests or website feedback.", note: "BASARI · Village Post Basari, District Chhatarpur, Madhya Pradesh 471105, India" }
   };
   const page = routeContent[routePath];
+  useEffect(() => {
+    const title = page?.title ?? (language === "hi" ? "BASARI | सरकारी जानकारी, एक जगह" : "BASARI | Government information, in one place");
+    document.title = title + " | BASARI";
+    const description = page?.description ?? t.intro;
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "description");
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", description);
+    document.documentElement.lang = language;
+  }, [language, page, t.intro]);
+
 
   const links = useMemo(() => [
     { label: t.schemes, href: "/yojana/" }, { label: t.updates, href: "/updates/" },
