@@ -64,6 +64,8 @@ CREATE INDEX IF NOT EXISTS idx_sources_unit ON source_registry(unit_id);
 CREATE INDEX IF NOT EXISTS idx_content_unit_status ON content_items(unit_id, status);
 CREATE INDEX IF NOT EXISTS idx_content_published ON content_items(status, first_published_at);
 CREATE INDEX IF NOT EXISTS idx_content_hash ON content_items(content_hash);
+CREATE INDEX IF NOT EXISTS idx_content_status_updated ON content_items(status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_content_type_updated ON content_items(content_type, updated_at DESC);
 
 CREATE TABLE IF NOT EXISTS content_revisions (
   id TEXT PRIMARY KEY,
@@ -87,6 +89,9 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_action_created ON audit_events(action, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_entity_created ON audit_events(entity_type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_actor_created ON audit_events(actor_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS alert_subscribers (
   id TEXT PRIMARY KEY,
