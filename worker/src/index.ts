@@ -71,10 +71,13 @@ export default {
       return new Response(null, { status: 204, headers });
     }
 
-    if (request.method !== "GET" && request.method !== "POST") {
+    if (request.method !== "GET" && request.method !== "POST" && request.method !== "PUT") {
       return response({ error: "Method not allowed" }, 405, origin);
     }
     if (request.method === "POST" && url.pathname !== "/api/admin/content") {
+      return response({ error: "Method not allowed" }, 405, origin);
+    }
+    if (request.method === "PUT" && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}$/.test(url.pathname)) {
       return response({ error: "Method not allowed" }, 405, origin);
     }
 
@@ -196,6 +199,75 @@ export default {
       } catch {
         return response({ error: "Department registry is unavailable" }, 503, origin);
       }
+    }
+
+    const editMatch = url.pathname.match(/^\/api\/admin\/content\/([A-Za-z0-9_-]{1,128})$/);
+    if (editMatch && request.method === "PUT") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return response({ error: "Content-Type must be application/json" }, 415, origin);
+      const auth = await requireAdminPermission(request, env, "content:draft");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      const length = Number(request.headers.get("content-length") ?? "0");
+      if (length > 16384) return response({ error: "Draft update is too large" }, 413, origin);
+      let input: Record<string, unknown>;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 16384) return response({ error: "Draft update is too large" }, 413, origin);
+        const parsed: unknown = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+      const allowed = new Set(["expected_revision", "title", "title_hi", "slug", "summary", "summary_hi", "official_source_url", "announcement_date"]);
+      if (Object.keys(input).some(key => !allowed.has(key)) || !Number.isInteger(input.expected_revision) || (input.expected_revision as number) < 1) {
+        return response({ error: "Unsupported fields or invalid expected_revision" }, 400, origin);
+      }
+      const current = await env.DB.prepare("SELECT c.id, c.title, c.title_hi, c.slug, c.summary, c.summary_hi, c.official_source_url, c.announcement_date, c.status, s.source_url, s.enabled, s.terms_reviewed_at, s.robots_reviewed_at, u.is_active, u.verification_status, (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=c.id) AS revision_number FROM content_items c JOIN source_registry s ON s.id=c.source_id JOIN government_units u ON u.id=c.unit_id WHERE c.id=? LIMIT 1")
+        .bind(editMatch[1]).first<Record<string, unknown>>();
+      if (!current) return response({ error: "Draft not found" }, 404, origin);
+      if (current.status !== "drafted") return response({ error: "Only unpublished drafted records can be edited" }, 409, origin);
+      if (current.revision_number !== input.expected_revision) return response({ error: "Draft changed; refresh before editing" }, 409, origin);
+      if (current.enabled !== 1 || !current.terms_reviewed_at || !current.robots_reviewed_at || current.is_active !== 1 || current.verification_status !== "verified") {
+        return response({ error: "The linked official source is no longer approved" }, 409, origin);
+      }
+      const next: Record<string, string | null> = {
+        title: current.title as string, title_hi: current.title_hi as string | null, slug: current.slug as string,
+        summary: current.summary as string | null, summary_hi: current.summary_hi as string | null,
+        official_source_url: current.official_source_url as string, announcement_date: current.announcement_date as string | null
+      };
+      const limits: Record<string, number> = { title: 240, title_hi: 240, slug: 120, summary: 1500, summary_hi: 1500, official_source_url: 2048, announcement_date: 10 };
+      for (const [key, max] of Object.entries(limits)) {
+        if (!(key in input)) continue;
+        const value = input[key];
+        if (value === null || value === "") { next[key] = null; continue; }
+        if (typeof value !== "string" || value.trim().length === 0 || value.length > max) return response({ error: "Invalid field: " + key }, 400, origin);
+        next[key] = value.trim();
+      }
+      if (!next.title || !next.slug || !next.official_source_url || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next.slug)) return response({ error: "Title, slug and a valid slug are required" }, 400, origin);
+      if (next.announcement_date) {
+        const date = new Date(next.announcement_date + "T00:00:00Z");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(next.announcement_date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== next.announcement_date) return response({ error: "Announcement date must be a real YYYY-MM-DD date" }, 400, origin);
+      }
+      try {
+        const sourceUrl = new URL(current.source_url as string);
+        const officialUrl = new URL(next.official_source_url);
+        if (sourceUrl.protocol !== "https:" || officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password || sourceUrl.origin !== officialUrl.origin) throw new Error("Invalid source");
+      } catch { return response({ error: "Official source must remain on the reviewed HTTPS hostname" }, 400, origin); }
+      const changed = Object.keys(next).filter(key => next[key] !== (current[key] ?? null));
+      if (!changed.length) return response({ error: "No changes supplied" }, 400, origin);
+      const revision = (input.expected_revision as number) + 1;
+      const snapshot = JSON.stringify({ title: current.title, title_hi: current.title_hi, slug: current.slug, summary: current.summary, summary_hi: current.summary_hi, official_source_url: current.official_source_url, announcement_date: current.announcement_date });
+      try {
+        const results = await env.DB.batch([
+          env.DB.prepare("INSERT INTO content_revisions (id,content_id,revision_number,change_summary,snapshot_json) SELECT ?,id,?,?,? FROM content_items WHERE id=? AND status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=?)=?")
+            .bind(crypto.randomUUID(), revision, "Draft edited: " + changed.join(", "), snapshot, editMatch[1], editMatch[1], input.expected_revision),
+          env.DB.prepare("UPDATE content_items SET title=?,title_hi=?,slug=?,summary=?,summary_hi=?,official_source_url=?,announcement_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=id)=?")
+            .bind(next.title, next.title_hi, next.slug, next.summary, next.summary_hi, next.official_source_url, next.announcement_date, editMatch[1], revision),
+          env.DB.prepare("INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) SELECT ?,?,'content.draft_edited','content_item',?,? WHERE EXISTS (SELECT 1 FROM content_revisions WHERE content_id=? AND revision_number=?)")
+            .bind(crypto.randomUUID(), auth.admin.id, editMatch[1], JSON.stringify({ status: "drafted", revision_number: revision, fields_changed: changed }), editMatch[1], revision)
+        ]);
+        if (!results[0]?.meta?.changes || !results[1]?.meta?.changes || !results[2]?.meta?.changes) return response({ error: "Draft changed concurrently; refresh before retrying" }, 409, origin);
+        return response({ item: { id: editMatch[1], status: "drafted", revision_number: revision, fields_changed: changed } }, 200, origin);
+      } catch { return response({ error: "Draft update failed; nothing was published" }, 503, origin); }
     }
 
     if (url.pathname === "/api/admin/content" && request.method === "POST") {
