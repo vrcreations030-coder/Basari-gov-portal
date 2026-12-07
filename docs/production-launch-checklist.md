@@ -61,6 +61,6 @@ npx wrangler d1 create basari-gov-portal
 - No official department or content records have been imported into D1.
 - Source scanning is deliberately disabled pending per-source terms/robots review and SSRF-safe fetching.
 - WhatsApp, AI provider, social publishing, weather/AQI and gold/silver feeds are not connected.
-- Cloudflare Access is not yet configured and Worker-side JWT/membership enforcement is still pending.
+- Worker-side Cloudflare Access JWT signature/issuer/audience validation and active D1 membership enforcement are implemented; the Access application, MFA policy, Worker variables and owner membership record still require account setup.
 
 A frontend Pages deployment can make the public shell accessible, but it must not be described as a fully operational live portal until the API, D1, domain routing and access protections are verified.
