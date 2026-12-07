@@ -112,6 +112,7 @@ export default function PublicSite() {
     try { const saved = localStorage.getItem("basari-region"); return saved === "CENTRAL" || saved === "MP" || saved === "UP" ? saved : "ALL"; } catch { return "ALL"; }
   });
   const [language, setLanguage] = useState<Language>("hi");
+  const [readerSize, setReaderSize] = useState<"normal" | "large" | "largest">(() => { try { const saved = localStorage.getItem("basari-reader-size"); return saved === "large" || saved === "largest" ? saved : "normal"; } catch { return "normal"; } });
   const [query, setQuery] = useState(() => { try { return new URLSearchParams(window.location.search).get("q") ?? ""; } catch { return ""; } });
   const [mobileMenu, setMobileMenu] = useState(false);
   const [publishedItems, setPublishedItems] = useState<PublishedItem[]>([]);
@@ -236,6 +237,7 @@ export default function PublicSite() {
     { label: language === "hi" ? "हेल्पलाइन" : "Helplines", href: "/helplines/" },
     { label: language === "hi" ? "सरकारी ऐप" : "Govt apps", href: "/government-apps/" }
   ], [t]);
+  const chooseReaderSize = (value: "normal" | "large" | "largest") => { setReaderSize(value); try { localStorage.setItem("basari-reader-size", value); } catch { /* storage may be unavailable */ } };
   const chooseRegion = (value: Region) => {
     setRegion(value);
     try { localStorage.setItem("basari-region", value); } catch { /* storage may be unavailable */ }
@@ -244,9 +246,9 @@ export default function PublicSite() {
     const value = query.trim();
     if (value) window.location.href = "/search/?q=" + encodeURIComponent(value);
   };
-  return <div className="public-shell" lang={language}>
+  return <div className="public-shell" lang={language} data-reader-size={readerSize}>
     <a className="skip-to-content" href="#main-content">{language === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content"}</a>
-    <div className="public-topline"><span><ShieldCheck size={13}/> {t.strap}</span><span className="topline-right"><label className="topline-region"><span>{t.selected}</span><select aria-label={t.selected} value={region} onChange={event => chooseRegion(event.target.value as Region)}><option value="ALL">{t.allIndia}</option><option value="CENTRAL">{t.central}</option><option value="MP">MP</option><option value="UP">UP</option></select></label>BASARI · भारत <button onClick={() => setLanguage(language === "hi" ? "en" : "hi")}>{language === "hi" ? "English" : "हिन्दी"}</button></span></div>
+    <div className="public-topline"><span><ShieldCheck size={13}/> {t.strap}</span><span className="topline-right"><label className="topline-region"><span>{t.selected}</span><select aria-label={t.selected} value={region} onChange={event => chooseRegion(event.target.value as Region)}><option value="ALL">{t.allIndia}</option><option value="CENTRAL">{t.central}</option><option value="MP">MP</option><option value="UP">UP</option></select></label><span className="reader-size-controls" role="group" aria-label={language === "hi" ? "पढ़ने के लिए अक्षर आकार" : "Reading text size"}><button type="button" onClick={() => chooseReaderSize("normal")} aria-pressed={readerSize === "normal"} aria-label={language === "hi" ? "सामान्य अक्षर" : "Normal text"}>A</button><button type="button" onClick={() => chooseReaderSize("large")} aria-pressed={readerSize === "large"} aria-label={language === "hi" ? "बड़े अक्षर" : "Large text"}>A+</button><button type="button" onClick={() => chooseReaderSize("largest")} aria-pressed={readerSize === "largest"} aria-label={language === "hi" ? "सबसे बड़े अक्षर" : "Largest text"}>A++</button></span>BASARI · भारत <button onClick={() => setLanguage(language === "hi" ? "en" : "hi")}>{language === "hi" ? "English" : "हिन्दी"}</button></span></div>
     <header className="public-header">
       <a className="public-brand" href="/" aria-label="BASARI home"><span className="public-brand-mark"><ShieldCheck size={25}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a>
       <nav id="public-main-navigation" className={mobileMenu ? "public-nav show" : "public-nav"} aria-label={language === "hi" ? "मुख्य नेविगेशन" : "Main navigation"}>{links.map(item => <a key={item.href} href={item.href} onClick={() => setMobileMenu(false)}>{item.label}</a>)}</nav>
