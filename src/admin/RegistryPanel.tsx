@@ -34,6 +34,14 @@ export default function RegistryPanel() {
   const [policySaving, setPolicySaving] = useState(false);
   const [policyMessage, setPolicyMessage] = useState("");
   const [policyForm, setPolicyForm] = useState({ terms_url: "", robots_url: "", access_allowed: false, robots_allows_automation: false, notes: "" });
+  const [departmentCandidateOpen, setDepartmentCandidateOpen] = useState(false);
+  const [departmentCandidateSaving, setDepartmentCandidateSaving] = useState(false);
+  const [departmentCandidateMessage, setDepartmentCandidateMessage] = useState("");
+  const [departmentCandidate, setDepartmentCandidate] = useState({ level: "central", state_code: "", unit_type: "department", name_en: "", name_hi: "", official_url: "" });
+  const [verificationOpenId, setVerificationOpenId] = useState<string | null>(null);
+  const [verificationSaving, setVerificationSaving] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [verificationForm, setVerificationForm] = useState({ evidence_url: "", notes: "", official_domain_confirmed: false });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,6 +93,51 @@ export default function RegistryPanel() {
     } finally { setCandidateSaving(false); }
   }
 
+  async function createDepartmentCandidate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (departmentCandidateSaving) return;
+    setDepartmentCandidateSaving(true);
+    setDepartmentCandidateMessage("");
+    try {
+      const payload = { ...departmentCandidate, state_code: departmentCandidate.level === "central" ? null : departmentCandidate.state_code };
+      const response = await fetch(apiUrl("/api/admin/departments"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Department candidate could not be saved.");
+      setDepartmentCandidateMessage("Department candidate saved as pending. It will not appear as verified until official directory evidence is reviewed.");
+      setDepartmentCandidateOpen(false);
+      setDepartmentCandidate({ level: "central", state_code: "", unit_type: "department", name_en: "", name_hi: "", official_url: "" });
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setDepartmentCandidateMessage(error instanceof Error ? error.message : "Department candidate could not be saved.");
+    } finally { setDepartmentCandidateSaving(false); }
+  }
+
+  async function verifyDepartment(event: FormEvent<HTMLFormElement>, departmentId: string) {
+    event.preventDefault();
+    if (verificationSaving) return;
+    setVerificationSaving(true);
+    setVerificationMessage("");
+    try {
+      const response = await fetch(apiUrl("/api/admin/departments/" + encodeURIComponent(departmentId) + "/verify"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(verificationForm)
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Department verification failed.");
+      setVerificationMessage("Department verified with official directory evidence. Source onboarding is now available.");
+      setVerificationOpenId(null);
+      setVerificationForm({ evidence_url: "", notes: "", official_domain_confirmed: false });
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setVerificationMessage(error instanceof Error ? error.message : "Department verification failed.");
+    } finally { setVerificationSaving(false); }
+  }
+
   function openPolicyReview(source: Source) {
     try {
       const origin = new URL(source.source_url).origin;
@@ -126,6 +179,24 @@ export default function RegistryPanel() {
       <button onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button>
     </div>
     {policyMessage && <p className="cc-draft-message" role="status">{policyMessage}</p>}
+    {departmentCandidateMessage && <p className="cc-draft-message" role="status">{departmentCandidateMessage}</p>}
+    {verificationMessage && <p className="cc-draft-message" role="status">{verificationMessage}</p>}
+    {mode === "departments" && adminRole === "super_admin" && <div className="cc-draft-composer">
+      <div className="cc-draft-composer-head"><div><strong>Department onboarding</strong><span>New entries start pending. Verification requires official government directory evidence.</span></div>
+        <button type="button" onClick={() => setDepartmentCandidateOpen(value => !value)}>{departmentCandidateOpen ? "Close" : "Add department candidate"}</button></div>
+      {departmentCandidateOpen && <form className="cc-draft-form" onSubmit={createDepartmentCandidate}>
+        <div className="cc-draft-grid">
+          <label>Government level<select value={departmentCandidate.level} onChange={event => setDepartmentCandidate(value => ({ ...value, level: event.target.value, state_code: event.target.value === "central" ? "" : value.state_code || "MP" }))}><option value="central">Central Government</option><option value="state">State Government</option></select></label>
+          {departmentCandidate.level === "state" && <label>State<select value={departmentCandidate.state_code} onChange={event => setDepartmentCandidate(value => ({ ...value, state_code: event.target.value }))}><option value="MP">Madhya Pradesh</option><option value="UP">Uttar Pradesh</option></select></label>}
+          <label>Organization type<select value={departmentCandidate.unit_type} onChange={event => setDepartmentCandidate(value => ({ ...value, unit_type: event.target.value }))}>{["ministry","department","independent_department","directorate","agency","attached_office","commission","statutory_body","autonomous_body","board","institution","psu","other"].map(type => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select></label>
+          <label>English name<input required maxLength={180} value={departmentCandidate.name_en} onChange={event => setDepartmentCandidate(value => ({ ...value, name_en: event.target.value }))}/></label>
+          <label>Hindi name<input maxLength={180} value={departmentCandidate.name_hi} onChange={event => setDepartmentCandidate(value => ({ ...value, name_hi: event.target.value }))}/></label>
+          <label>Official HTTPS website<input required type="url" maxLength={2048} value={departmentCandidate.official_url} onChange={event => setDepartmentCandidate(value => ({ ...value, official_url: event.target.value }))}/></label>
+        </div>
+        <p>Only HTTPS .gov.in / .nic.in websites are accepted. This creates a pending record, not a verified department.</p>
+        <div className="cc-draft-form-actions"><button type="button" disabled={departmentCandidateSaving} onClick={() => setDepartmentCandidateOpen(false)}>Cancel</button><button type="submit" disabled={departmentCandidateSaving}>{departmentCandidateSaving ? "Saving…" : "Save pending department"}</button></div>
+      </form>}
+    </div>}
     {mode === "sources" && adminRole === "super_admin" && <div className="cc-draft-composer">
       <div className="cc-draft-composer-head"><div><strong>Source onboarding</strong><span>Add a candidate only. It remains disabled until terms and robots policies are separately reviewed.</span></div>
         <button type="button" onClick={() => setCandidateOpen(value => !value)}>{candidateOpen ? "Close" : "Add source candidate"}</button></div>
@@ -175,6 +246,16 @@ export default function RegistryPanel() {
         <p>{department.name_hi ?? "Hindi name not recorded"} · {department.level.toUpperCase()}{department.state_code ? " / " + department.state_code : ""} · {department.unit_type.replaceAll("_", " ")}</p>
         <div className="cc-registry-meta"><span>{department.is_active === 1 ? "Active" : "Inactive"}</span><span>ID: {department.id}</span></div>
         {safeExternalUrl(department.official_url) && <a href={safeExternalUrl(department.official_url)!} target="_blank" rel="noopener noreferrer">Official website <ExternalLink size={12}/></a>}
+        {adminRole === "super_admin" && department.verification_status !== "verified" && <div className="cc-source-policy">
+          <button type="button" onClick={() => { setVerificationOpenId(verificationOpenId === department.id ? null : department.id); setVerificationMessage(""); }}>Verify from official directory</button>
+          {verificationOpenId === department.id && <form className="cc-draft-form" onSubmit={event => void verifyDepartment(event, department.id)}>
+            <strong>Official directory verification</strong>
+            <label>Evidence page URL (HTTPS .gov.in / .nic.in)<input required type="url" maxLength={2048} value={verificationForm.evidence_url} onChange={event => setVerificationForm(value => ({ ...value, evidence_url: event.target.value }))}/></label>
+            <label>Verification notes<textarea required minLength={20} maxLength={1000} rows={3} value={verificationForm.notes} onChange={event => setVerificationForm(value => ({ ...value, notes: event.target.value }))}/></label>
+            <label className="cc-policy-check"><input type="checkbox" checked={verificationForm.official_domain_confirmed} onChange={event => setVerificationForm(value => ({ ...value, official_domain_confirmed: event.target.checked }))}/> I checked the official directory evidence and confirmed this organization and its website belong together</label>
+            <div className="cc-draft-form-actions"><button type="button" disabled={verificationSaving} onClick={() => setVerificationOpenId(null)}>Cancel</button><button type="submit" disabled={verificationSaving}>{verificationSaving ? "Verifying…" : "Confirm department"}</button></div>
+          </form>}
+        </div>}
       </article>)}
     </div>}
   </section>;
