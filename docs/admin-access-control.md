@@ -35,7 +35,7 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Treat URLs read from D1/API records as untrusted. The frontend `safeExternalUrl` helper permits only HTTP(S), rejects embedded credentials and oversized values, and is used before rendering official-source links. This is defense-in-depth; ingestion must still validate destination hosts and redirects.
 - Use CSRF protection if cookie-based sessions are ever introduced; prefer the Access identity boundary for the first deployment.
 - Restrict CORS to the exact production frontend origin, but do not treat CORS as authentication.
-- Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data. Audit metadata must be allowlisted, size-limited, and must never contain secrets or raw personal data. Do not expose IP hashes to the browser.
+- Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data. Audit metadata must be allowlisted, size-limited, and must never contain secrets or raw personal data. The audit API returns only approved scalar fields (`status`, `from_status`, `to_status`, `content_type`, `risk_level`, `reason_code`, `source_name`, `fields_changed`, `outcome`, `revision_number`, `count`); unknown keys, malformed JSON and oversized metadata are omitted. Do not expose IP hashes to the browser.
 - Back up D1 and test restore procedures.
 - Admin write endpoints remain disabled. Before adding them, implement action-level validation, audit logging, abuse controls and explicit confirmation for high-impact changes.
 
