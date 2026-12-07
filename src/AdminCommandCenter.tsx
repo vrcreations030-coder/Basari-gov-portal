@@ -45,6 +45,21 @@ export default function AdminCommandCenter(){
    .catch(()=>{if(!controller.signal.aborted)setAuthState("blocked")});
   return ()=>controller.abort();
  },[]);
+ useEffect(()=>{
+  const handleKeyboard=(event:KeyboardEvent)=>{
+   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
+    event.preventDefault();
+    setPalette(true);
+   }
+   if(event.key==="Escape"){
+    setPalette(false);
+    setMobile(false);
+    setShowDetails(false);
+   }
+  };
+  window.addEventListener("keydown",handleKeyboard);
+  return ()=>window.removeEventListener("keydown",handleKeyboard);
+ },[]);
  const current=modules.find(m=>m.id===active)!;
  const filtered=useMemo(()=>modules.filter(m=>(m.label+" "+m.description+" "+m.group).toLowerCase().includes(query.toLowerCase())),[query]);
  const go=(id:ModuleId)=>{setActive(id);setMobile(false);setPalette(false);setQuery("");};
