@@ -65,7 +65,7 @@ export default {
     if (request.method === "OPTIONS") {
       const headers = new Headers(jsonHeaders);
       headers.set("access-control-allow-origin", origin ?? env.ALLOWED_ORIGIN);
-      headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+      headers.set("access-control-allow-methods", "GET, POST, PUT, OPTIONS");
       headers.set("access-control-allow-headers", "Content-Type");
       headers.set("access-control-max-age", "600");
       return new Response(null, { status: 204, headers });
@@ -210,10 +210,22 @@ export default {
       const length = Number(request.headers.get("content-length") ?? "0");
       if (length > 16384) return response({ error: "Draft update is too large" }, 413, origin);
       let input: Record<string, unknown>;
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 16384) return response({ error: "Draft update is too large" }, 413, origin);
-        const parsed: unknown = JSON.parse(raw);
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          totalBytes += part.value.byteLength;
+          if (totalBytes > 16384) { await reader.cancel(); return response({ error: "Draft update is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
         input = parsed as Record<string, unknown>;
       } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
