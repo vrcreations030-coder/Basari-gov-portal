@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Activity, Building2, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
-import { apiUrl } from "../api";
+import { apiUrl, safeExternalUrl } from "../api";
 
 type Source = {
   id: string; source_name: string; source_type: string; source_url: string;
@@ -69,13 +69,13 @@ export default function RegistryPanel() {
         <div className="cc-registry-row-top"><b>{source.source_name}</b><span className={source.enabled === 1 ? "enabled" : "disabled"}>{source.enabled === 1 ? "ENABLED" : "DISABLED"}</span></div>
         <p>{source.department_name} · {source.level.toUpperCase()}{source.state_code ? " / " + source.state_code : ""} · {source.source_type}</p>
         <div className="cc-registry-meta"><span>Health: {source.health_status}</span><span>HTTP: {source.last_http_status ?? "—"}</span><span>Interval: {source.scan_interval_minutes} min</span></div>
-        <a href={source.source_url} target="_blank" rel="noopener noreferrer">Open official source <ExternalLink size={12}/></a>
+        {safeExternalUrl(source.source_url) && <a href={safeExternalUrl(source.source_url)!} target="_blank" rel="noopener noreferrer">Open official source <ExternalLink size={12}/></a>}
         <small>Terms review: {source.terms_reviewed_at ? "recorded" : "pending"} · Robots review: {source.robots_reviewed_at ? "recorded" : "pending"} · Last checked: {source.last_checked_at ?? "Never"}</small>
       </article>) : (rows as Department[]).map(department => <article key={department.id}>
         <div className="cc-registry-row-top"><b>{department.name_en}</b><span className={department.verification_status === "verified" ? "enabled" : "disabled"}>{department.verification_status.toUpperCase()}</span></div>
         <p>{department.name_hi ?? "Hindi name not recorded"} · {department.level.toUpperCase()}{department.state_code ? " / " + department.state_code : ""} · {department.unit_type.replaceAll("_", " ")}</p>
         <div className="cc-registry-meta"><span>{department.is_active === 1 ? "Active" : "Inactive"}</span><span>ID: {department.id}</span></div>
-        {department.official_url && <a href={department.official_url} target="_blank" rel="noopener noreferrer">Official website <ExternalLink size={12}/></a>}
+        {safeExternalUrl(department.official_url) && <a href={safeExternalUrl(department.official_url)!} target="_blank" rel="noopener noreferrer">Official website <ExternalLink size={12}/></a>}
       </article>)}
     </div>}
   </section>;
