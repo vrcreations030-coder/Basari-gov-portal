@@ -94,3 +94,10 @@ Never paste Cloudflare API tokens or other secrets into chat or commit them to t
 - SEO: route metadata, robots policy, security headers and SPA fallback are present. Full prerendering/SSR and a production sitemap remain pending; do not claim full search-engine readiness yet.
 - Deployment: no production Pages project, Worker, D1 database or custom domain has been confirmed. See the launch checklist for the account-side steps.
 
+
+
+## Editorial governance and source onboarding
+
+The protected Admin Command Center supports source-gated unpublished drafts, revision-checked draft editing, immutable review decisions and guarded publishing. A reviewer must differ from the draft creator; the publisher must differ from the approving reviewer. Publication requires a complete article body, a still-verified official source, and a future next-review date. Every transition is audited.
+
+New official source candidates remain disabled. A super-admin may record a human-attested terms and `robots.txt` review, including evidence URLs, decision checkboxes and notes. Policy-reviewed sources may be used for manual drafting, but the source scanner and scheduled fetching remain intentionally disabled until safe outbound networking, SSRF protections, redirect checks, per-host limits and parser controls are implemented and tested. No government content is fabricated or auto-published.
