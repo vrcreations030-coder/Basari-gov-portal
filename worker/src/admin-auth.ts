@@ -20,6 +20,8 @@ type AuthResult =
   | { ok: true; admin: ActiveAdmin }
   | { ok: false; status: 401 | 403 | 503; error: string };
 
+const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+
 function accessIssuer(teamDomain: string): string | null {
   const hostname = teamDomain.trim().toLowerCase().replace(/^https:\/\//, "").replace(/\/$/, "");
   if (!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(hostname)) return null;
@@ -37,7 +39,11 @@ export async function authenticateAdmin(request: Request, env: AdminAuthEnv): Pr
   if (!token) return { ok: false, status: 401, error: "Authentication required" };
 
   try {
-    const jwks = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
+    let jwks = jwksCache.get(issuer);
+    if (!jwks) {
+      jwks = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
+      jwksCache.set(issuer, jwks);
+    }
     const { payload } = await jwtVerify(token, jwks, {
       issuer,
       audience: env.CF_ACCESS_AUD,
