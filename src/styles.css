@@ -29,3 +29,11 @@
 
 .route-content{max-width:1120px;min-height:58vh;margin:0 auto;padding:45px 0 70px}.route-breadcrumb{font-size:9px;color:#8b9ba1;margin-bottom:28px}.route-breadcrumb a{color:#16827d;text-decoration:none}.route-content h1{font:800 clamp(27px,4vw,42px) Manrope,'Noto Sans Devanagari',sans-serif;color:#173746;margin:12px 0}.route-description{font-size:12px;line-height:1.8;color:#70838b;max-width:680px;margin:0 0 25px}.route-empty{min-height:190px;border:1px dashed #cbdcdd;background:#fbfcfc;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px}.route-empty>svg{color:#168b80;margin-bottom:12px}.route-empty strong{font-size:11px;color:#48616a}.route-empty p{font-size:9px;color:#8a9aa0;margin:7px 0 12px}.route-empty small{font-size:7px;letter-spacing:1.2px;color:#a3b0b4}.route-services{margin:25px 0}.route-home-link{display:inline-block;margin-top:25px;color:#147d7b;font-size:10px;text-decoration:none;font-weight:700}
 @media(max-width:760px){.route-content{padding:30px 15px 45px;min-height:60vh}.route-content h1{font-size:28px}.route-description{font-size:10px}}
+
+.public-bottom-nav{display:none}
+@media(max-width:760px){
+.public-bottom-nav{position:sticky;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #dfe8e9;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px #163a480d}
+.public-bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:#527078;font-size:17px;line-height:1.2}
+.public-bottom-nav a span{font-size:8px;font-weight:600}
+.search-results-page .route-description strong{color:#244b54;overflow-wrap:anywhere}
+}
