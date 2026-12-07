@@ -334,6 +334,9 @@ export default {
         } catch { return response({ error: "Structured details must be valid JSON using only the documented fields and text arrays" }, 400, origin); }
       }
       if (!next.title || !next.slug || !next.official_source_url || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next.slug)) return response({ error: "Title, slug and a valid slug are required" }, 400, origin);
+      const duplicateSlug = await env.DB.prepare("SELECT 1 AS present FROM content_items WHERE slug = ? AND id <> ? LIMIT 1")
+        .bind(next.slug, editMatch[1]).first();
+      if (duplicateSlug) return response({ error: "This article slug is already used by another record" }, 409, origin);
       if (next.announcement_date) {
         const date = new Date(next.announcement_date + "T00:00:00Z");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(next.announcement_date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== next.announcement_date) return response({ error: "Announcement date must be a real YYYY-MM-DD date" }, 400, origin);
