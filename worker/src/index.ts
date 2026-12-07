@@ -143,8 +143,8 @@ export default {
       try {
         const slug = contentDetailMatch[1];
         const item = await env.DB.prepare(`
-          SELECT c.id, c.content_type, c.title, c.slug, c.summary,
-                 c.official_source_url, c.announcement_date,
+          SELECT c.id, c.content_type, c.title, c.title_hi, c.slug, c.summary, c.summary_hi,
+                 c.article_body, c.details_json, c.official_source_url, c.announcement_date,
                  c.first_published_at, c.last_updated_at, c.next_review_at,
                  u.name_en AS department_name_en, u.name_hi AS department_name_hi,
                  u.level, u.state_code,
