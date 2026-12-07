@@ -130,7 +130,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  system:[{title:"Admin identity & MFA",desc:"Cloudflare Access JWT validation, stable subject mapping and active member check.",status:"Code built · Access setup pending",icon:LockKeyhole},{title:"Role-based permissions",desc:"Super admin, editor, researcher, reviewer, social and ads roles.",status:"Permission matrix defined",icon:Users},{title:"Audit trail",desc:"Record privileged actions, actor, timestamp and outcome.",status:"Audited editorial, source and department writes",icon:FileCheck2},{title:"Database & backups",desc:"D1 binding, encrypted exports, restore drills and retention policy.",status:"D1 provisioning pending",icon:Database},{title:"Runtime & security",desc:"WAF, rate limits, Turnstile, secret storage and dependency checks.",status:"Configuration pending",icon:ShieldCheck}]
  };
  const rows=items[module.id]||[];
- if(module.id==="departments") return <RegistryPanel/>;
+ if(module.id==="departments") return <RegistryPanel initialMode="departments"/>;
  if(module.id==="content") return <ContentPanel/>;
  if(module.id==="system") return <>
   <section className="cc-module-page">
