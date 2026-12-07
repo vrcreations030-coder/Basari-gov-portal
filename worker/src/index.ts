@@ -143,10 +143,12 @@ export default {
             AND (? IS NULL OR instr(lower(c.title || ' ' || COALESCE(c.title_hi, '') || ' ' || COALESCE(c.summary, '') || ' ' || COALESCE(c.summary_hi, '')), lower(?)) > 0)
           ORDER BY c.updated_at DESC
           LIMIT ? OFFSET ?
-        `).bind(status, status, type, type, query, query, limit, offset).all();
+        `).bind(status, status, type, type, query, query, limit + 1, offset).all();
+        const allItems = rows.results ?? [];
+        const items = allItems.slice(0, limit);
         return response({
-          items: rows.results,
-          pagination: { limit, offset, returned: rows.results.length },
+          items,
+          pagination: { limit, offset, returned: items.length, has_more: allItems.length > limit },
           filters: { status: status ?? "ALL", type: type ?? "ALL", query }
         }, 200, origin);
       } catch {
