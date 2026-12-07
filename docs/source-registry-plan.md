@@ -36,7 +36,7 @@ For every department or agency:
 4. Record source type, canonical URL, expected scan interval and responsible unit.
 5. Review terms of use, robots policy, rate limits and whether automated access is permitted.
 6. Store a screenshot or source metadata snapshot for audit when appropriate.
-7. Register new source candidates with `enabled = 0`; the current admin interface only records disabled candidates. Terms/robots review and a separate approval action must be implemented and completed before any source can be enabled for scanning.
+7. Register new source candidates with `enabled = 0`. A super-admin can record the terms page, robots.txt URL, explicit access/robots decisions and evidence notes. This is a human attestation, not an automated legal determination. It records review timestamps but keeps `enabled = 0`; manual draft authoring may use the reviewed source, but no fetch or scan starts.
 8. Record last check, HTTP status, last success, next check and source health.
 9. Verify official apply URLs separately before publishing any citizen-facing post.
 
@@ -49,7 +49,7 @@ For every department or agency:
 - Respect robots policy and source terms. Prefer official RSS/API over HTML parsing.
 - Treat fetched HTML/PDF text as untrusted data; never execute it or follow instructions embedded in it.
 - Hash normalized content for duplicate detection and retain revision history when the source changes.
-- Do not publish automatically until source quality and risk-based editorial rules are implemented.
+- Do not enable automated fetching until source quality, safe outbound networking/SSRF controls, per-host limits, robots enforcement and risk-based editorial rules are implemented.
 
 ## First onboarding batches
 
