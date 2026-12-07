@@ -295,3 +295,8 @@
 .cc-source-policy > button { justify-self:start; border:1px solid rgba(125,170,210,.24); border-radius:8px; padding:8px 11px; color:#c4eaf5; background:rgba(39,119,145,.14); font-size:11px; font-weight:800; cursor:pointer; }
 .cc-policy-check { display:flex !important; grid-template-columns:auto 1fr; align-items:flex-start; gap:9px !important; color:#b8c8de !important; font-size:11px; line-height:1.5; }
 .cc-policy-check input { width:16px; height:16px; flex:0 0 16px; margin:1px 0 0; accent-color:#4bc6d7; }
+
+.cc-source-policy-evidence { display:grid; gap:5px; margin-top:10px; padding:10px 11px; border:1px solid rgba(121,156,194,.16); border-radius:9px; background:rgba(7,15,28,.55); color:#9fb3ce; font-size:10px; }
+.cc-source-policy-evidence b { color:#c8d8ec; font-size:11px; }
+.cc-source-policy-evidence a { display:inline-flex; align-items:center; gap:5px; width:max-content; color:#66d6e9; text-decoration:none; }
+.cc-source-policy-evidence p { margin:3px 0 0; color:#8fa4c0; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
