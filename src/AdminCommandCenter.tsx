@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, AlertTriangle, Archive, ArrowDownToLine, ArrowLeftRight, BookOpen,
   Bot, BriefcaseBusiness, Building2, CheckCircle2, ChevronDown, CircleHelp,
@@ -24,23 +24,35 @@ const modules:Module[] = [
  {id:"system",label:"Security & system",group:"SYSTEM GOVERNANCE",description:"Access, roles, audit trail, database, backups and runtime settings.",icon:ShieldCheck,state:"Security setup"}
 ];
 const statusTone=(s:string)=>s==="Foundation"||s==="Partial"?"ready":s==="Not connected"||s==="Planned"?"pending":"setup";
+type AdminIdentity = { id: string; email: string; display_name: string | null; role: string };
 export default function AdminCommandCenter(){
  const [active,setActive]=useState<ModuleId>("overview");
  const [mobile,setMobile]=useState(false);
  const [query,setQuery]=useState("");
  const [palette,setPalette]=useState(false);
  const [showDetails,setShowDetails]=useState(false);
+ const [identity,setIdentity]=useState<AdminIdentity|null>(null);
+ const [authState,setAuthState]=useState<"checking"|"ready"|"blocked">("checking");
+ useEffect(()=>{
+  const controller=new AbortController();
+  fetch("/api/admin/me",{signal:controller.signal,headers:{Accept:"application/json"}})
+   .then(async response=>{if(!response.ok) throw new Error("Admin identity unavailable");return response.json() as Promise<{admin?:AdminIdentity}>})
+   .then(data=>{if(data.admin){setIdentity(data.admin);setAuthState("ready")}else setAuthState("blocked")})
+   .catch(()=>{if(!controller.signal.aborted)setAuthState("blocked")});
+  return ()=>controller.abort();
+ },[]);
  const current=modules.find(m=>m.id===active)!;
  const filtered=useMemo(()=>modules.filter(m=>(m.label+" "+m.description+" "+m.group).toLowerCase().includes(query.toLowerCase())),[query]);
  const go=(id:ModuleId)=>{setActive(id);setMobile(false);setPalette(false);setQuery("");};
  const navGroups=[...new Set(modules.map(m=>m.group))];
+ if(authState!=="ready"||!identity) return <main className="cc-auth-gate"><div className="cc-auth-card"><div className="cc-auth-mark"><LockKeyhole size={28}/></div><span>BASARI · COMMAND CENTER</span><h1>{authState==="checking"?"Verifying administrator access":"Administrator access required"}</h1><p>{authState==="checking"?"Checking your Cloudflare Access identity and active administrator membership.":"This control center is locked. Sign in through the protected Cloudflare Access application and ensure your account has an active BASARI administrator record."}</p><small>SECURE ACCESS · MFA REQUIRED · NO PUBLIC ADMIN SESSION</small><a href="/">Return to public portal</a></div></main>;
  return <div className="cc-shell">
   {mobile&&<button className="cc-backdrop" aria-label="Close navigation" onClick={()=>setMobile(false)}/>}
   <aside className={"cc-sidebar "+(mobile?"cc-open":"")}>
    <div className="cc-brand"><div className="cc-brand-mark"><ShieldCheck size={23}/></div><div><b>BASARI</b><small>COMMAND CENTER <em>v3</em></small></div><button className="cc-icon cc-mobile-close" onClick={()=>setMobile(false)} aria-label="Close"><X size={18}/></button></div>
    <div className="cc-workspace"><span>MASTER WORKSPACE</span><b><i/> Production blueprint</b></div>
    <nav className="cc-nav">{navGroups.map(group=><section key={group}><label>{group}</label>{modules.filter(m=>m.group===group).map(m=><button key={m.id} className={active===m.id?"cc-nav-item active":"cc-nav-item"} onClick={()=>go(m.id)}><m.icon size={17}/><span>{m.label}</span>{m.id==="overview"?<i className="cc-nav-live"/>:null}</button>)}</section>)}</nav>
-   <div className="cc-sidebar-foot"><div className="cc-guard"><LockKeyhole size={17}/><div><b>Protected operations</b><small>Privileged actions stay locked until identity and permissions are verified.</small></div></div><div className="cc-user"><div className="cc-avatar">B</div><div><b>BASARI Owner</b><small>Access setup required</small></div><ChevronDown size={15}/></div></div>
+   <div className="cc-sidebar-foot"><div className="cc-guard"><LockKeyhole size={17}/><div><b>Protected operations</b><small>Privileged actions stay locked until identity and permissions are verified.</small></div></div><div className="cc-user"><div className="cc-avatar">{(identity.display_name||identity.email).slice(0,1).toUpperCase()}</div><div><b>{identity.display_name||identity.email}</b><small>{identity.role.replace("_"," ")}</small></div><ChevronDown size={15}/></div></div>
   </aside>
   <main className="cc-main">
    <header className="cc-topbar"><div className="cc-top-left"><button className="cc-icon cc-menu" onClick={()=>setMobile(true)} aria-label="Open navigation"><Menu size={20}/></button><div className="cc-crumb">BASARI <span>/</span> <b>{current.label}</b></div></div><div className="cc-top-actions"><button className="cc-search-trigger" onClick={()=>setPalette(true)}><Search size={16}/><span>Search commands and modules</span><kbd>Ctrl K</kbd></button><span className="cc-env"><i/> FOUNDATION MODE</span><button className="cc-icon" aria-label="Help"><CircleHelp size={18}/></button></div></header>
