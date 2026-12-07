@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS content_revisions (
   revision_number INTEGER NOT NULL,
   change_summary TEXT,
   source_snapshot_key TEXT,
+  snapshot_json TEXT CHECK (snapshot_json IS NULL OR json_valid(snapshot_json)),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(content_id, revision_number)
 );
