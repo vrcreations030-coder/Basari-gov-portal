@@ -250,6 +250,10 @@ export default function PublicSite() {
         <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-seal"><ShieldCheck size={65}/><span>VERIFIED<br/>SOURCES</span></div><div className="floating-chip chip-a"><FileCheck2 size={16}/> Official references</div><div className="floating-chip chip-b"><Globe2 size={16}/> Central · MP · UP</div></div>
       </section>
       <section className="public-trust"><div className="trust-icon"><ShieldCheck size={23}/></div><div><strong>{t.trust}</strong><p>{t.trustText}</p></div><span>EDITORIAL INTEGRITY</span></section>
+      <section className="public-update-strip" aria-label={language === "hi" ? "सत्यापित सरकारी अपडेट" : "Verified government updates"}>
+        <div className="update-strip-label"><span className="update-strip-dot"/>{language === "hi" ? "सत्यापित अपडेट" : "VERIFIED UPDATES"}</div>
+        <div className="update-strip-content">{publishedItems.length > 0 ? publishedItems.slice(0, 4).map(item => <a key={item.id} href={item.content_type === "scheme" ? `/yojana/${item.slug}/` : `/news/${item.slug}/`}><span>{item.content_type.replace("_", " ").toUpperCase()}</span>{item.title}<ArrowRight size={13}/></a>) : <span className="update-strip-empty">{language === "hi" ? "सत्यापित अपडेट प्रकाशित होने पर यहाँ दिखाई देंगे।" : "Verified updates will appear here after publication."}</span>}</div>
+      </section>
       <section className="public-section">
         <div className="public-section-head"><div><span className="section-eyebrow">EXPLORE BASARI</span><h2>{language==="hi"?"जानकारी की श्रेणियाँ":"Explore information"}</h2></div></div>
         <div className="category-grid">
