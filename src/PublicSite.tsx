@@ -3,6 +3,7 @@ import { Activity, ArrowRight, BookOpen, Building2, ChevronDown, ExternalLink, F
 
 type Region = "ALL" | "CENTRAL" | "MP" | "UP";
 type Language = "hi" | "en";
+type PublishedItem = { id: string; content_type: string; title: string; slug: string; summary: string | null; official_source_url: string; announcement_date: string | null; first_published_at: string | null; last_updated_at: string | null; department_name_en: string | null; department_name_hi: string | null; level: string; state_code: string | null };
 
 const copy = {
   hi: {
@@ -47,6 +48,9 @@ export default function PublicSite() {
   const [language, setLanguage] = useState<Language>("hi");
   const [query, setQuery] = useState(() => { try { return new URLSearchParams(window.location.search).get("q") ?? ""; } catch { return ""; } });
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [publishedItems, setPublishedItems] = useState<PublishedItem[]>([]);
+  const [contentLoading, setContentLoading] = useState(false);
+  const [contentAvailable, setContentAvailable] = useState(false);
   const t = copy[language];
   const routePath = window.location.pathname.replace(/\/+$/, "") || "/";
   const routeContent: Record<string, { title: string; description: string; note: string }> = {
@@ -64,6 +68,31 @@ export default function PublicSite() {
   const page = routeContent[routePath];
   const isSearchPage = routePath === "/search";
   const searchTerm = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ limit: isSearchPage ? "50" : "8" });
+    if (region !== "ALL") params.set("region", region);
+    if (routePath === "/yojana") params.set("type", "scheme");
+    if (isSearchPage && searchTerm) params.set("q", searchTerm);
+    setContentLoading(true);
+    fetch(`/api/v1/content?${params.toString()}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Published content unavailable");
+        return res.json() as Promise<{ items?: PublishedItem[] }>;
+      })
+      .then((data) => {
+        setPublishedItems(Array.isArray(data.items) ? data.items : []);
+        setContentAvailable(true);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setPublishedItems([]);
+          setContentAvailable(false);
+        }
+      })
+      .finally(() => { if (!controller.signal.aborted) setContentLoading(false); });
+    return () => controller.abort();
+  }, [region, routePath, isSearchPage, searchTerm]);
   useEffect(() => {
     const title = page?.title ?? (language === "hi" ? "BASARI | सरकारी जानकारी, एक जगह" : "BASARI | Government information, in one place");
     document.title = title + " | BASARI";
@@ -110,7 +139,7 @@ export default function PublicSite() {
         <span className="section-eyebrow">BASARI VERIFIED SEARCH</span>
         <h1>{language === "hi" ? "खोज परिणाम" : "Search results"}</h1>
         <p className="route-description">{language === "hi" ? "आपकी खोज:" : "Your search:"} <strong>{searchTerm || (language === "hi" ? "कोई शब्द नहीं दिया गया" : "No search term entered")}</strong></p>
-        <div className="route-empty"><ShieldCheck size={25}/><strong>{language === "hi" ? "अभी कोई सत्यापित प्रकाशित रिकॉर्ड उपलब्ध नहीं है।" : "No verified published records are available yet."}</strong><p>{language === "hi" ? "जैसे ही आधिकारिक स्रोतों से जानकारी जाँची और प्रकाशित होगी, वह यहाँ खोज में दिखाई देगी।" : "Search will show records here after they are checked against official sources and published."}</p><small>NO FABRICATED SEARCH RESULTS</small></div>
+        {publishedItems.length > 0 ? <div className="published-list">{publishedItems.map(item => <article className="published-item" key={item.id}><span className="published-type">{item.content_type.replace("_", " ").toUpperCase()}</span><h2><a href={item.content_type === "scheme" ? `/yojana/${item.slug}/` : `/news/${item.slug}/`}>{item.title}</a></h2>{item.summary && <p>{item.summary}</p>}<div className="published-meta">{item.department_name_hi || item.department_name_en || "Government department"} · {item.announcement_date || "Date not provided"}</div><a className="official-source-link" href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={13}/></a></article>)}</div> : <div className="route-empty"><ShieldCheck size={25}/><strong>{contentLoading ? (language === "hi" ? "सत्यापित रिकॉर्ड खोजे जा रहे हैं…" : "Searching verified records…") : language === "hi" ? (contentAvailable ? "इस खोज से कोई प्रकाशित रिकॉर्ड नहीं मिला।" : "प्रकाशित रिकॉर्ड सेवा अभी उपलब्ध नहीं है।") : (contentAvailable ? "No published records matched this search." : "The published-record service is not available yet.")}</strong><p>{language === "hi" ? "केवल आधिकारिक स्रोत से जाँचे और प्रकाशित रिकॉर्ड ही दिखाए जाएँगे।" : "Only records verified against official sources and approved for publication will appear."}</p><small>NO FABRICATED SEARCH RESULTS</small></div>}
         <a className="route-home-link" href="/">← {language === "hi" ? "मुखपृष्ठ पर वापस जाएँ" : "Back to homepage"}</a>
       </section> : <>
       <section className="public-hero">
@@ -131,7 +160,7 @@ export default function PublicSite() {
         </div>
       </section>
       <section className="public-section updates-layout">
-        <div className="updates-main"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL SOURCE TRACKER</span><h2>{t.latest}</h2></div><a href="/updates/">{t.all} <ArrowRight size={15}/></a></div><div className="empty-updates"><span><Activity size={25}/></span><strong>{t.empty}</strong><p>{t.emptySub}</p><small>NO VERIFIED POSTS PUBLISHED YET</small></div></div>
+        <div className="updates-main"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL SOURCE TRACKER</span><h2>{t.latest}</h2></div><a href="/updates/">{t.all} <ArrowRight size={15}/></a></div>{publishedItems.length > 0 ? <div className="published-list compact">{publishedItems.slice(0,5).map(item => <article className="published-item" key={item.id}><span className="published-type">{item.content_type.replace("_", " ").toUpperCase()}</span><strong><a href={item.content_type === "scheme" ? `/yojana/${item.slug}/` : `/news/${item.slug}/`}>{item.title}</a></strong>{item.summary && <p>{item.summary}</p>}<a className="official-source-link" href={item.official_source_url} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={13}/></a></article>)}</div> : <div className="empty-updates"><span><Activity size={25}/></span><strong>{contentLoading ? (language === "hi" ? "अपडेट जाँचे जा रहे हैं…" : "Checking published updates…") : t.empty}</strong><p>{t.emptySub}</p><small>{contentAvailable ? "NO MATCHING PUBLISHED POSTS" : "CONTENT SERVICE NOT CONNECTED"}</small></div>}</div>
         <aside className="public-side-cards"><div className="info-widget"><div className="widget-heading"><span><Activity size={17}/>{t.weather}</span><small>LIVE DATA</small></div><strong>—</strong><p>{t.pending}</p></div><div className="info-widget metals"><div className="widget-heading"><span><Globe2 size={17}/>{t.metals}</span><small>LIVE DATA</small></div><div className="metal-values"><span>GOLD <b>—</b></span><span>SILVER <b>—</b></span></div><p>{t.pending}</p></div></aside>
       </section>
       <section className="public-section services-section"><div className="public-section-head"><div><span className="section-eyebrow">OFFICIAL DESTINATIONS</span><h2>{t.quick}</h2></div><a href="/citizen-services/">{t.all} <ArrowRight size={15}/></a></div><div className="service-grid">{serviceCards.map(s=><a href={s.url} target="_blank" rel="noopener noreferrer" className="service-card" key={s.title}><span><s.icon size={20}/></span><div><strong>{s.title}</strong><small>{s.desc}</small></div><ExternalLink size={14}/></a>)}</div></section>
