@@ -84,7 +84,7 @@ Never paste Cloudflare API tokens or other secrets into chat or commit them to t
 ## Current implementation status
 
 - Frontend: responsive Hindi/English public portal, persistent region selection, published-only lists and search, distinct scheme/recruitment/result/news article guidance layouts, verified-update strip, bilingual helpline and government-app directories, citizen-service links, department views and mobile navigation.
-- Worker API: health, public summary, verified department list, published-only content list/search/detail, and protected read-only admin identity/summary/source/department/content endpoints.
+- Worker API: health, public summary, verified department list, published-only content list/search/detail, and protected read-only admin identity/summary/source/department/content/audit endpoints.
 - Admin security: Cloudflare Access JWT signature, issuer, audience and expiry verification; active D1 membership and role permission checks. The Access application, MFA policy, production variables and owner membership row still require account setup and live verification.
 - Database: D1 migrations cover government units, source registry, content, revisions, audit events, alert subscribers/preferences/jobs, admin membership, source-host controls and bilingual structured article fields (`title_hi`, `summary_hi`, plain-text body and validated JSON details). See `docs/article-content-schema.md` for the editorial data contract.
 - Source discovery: IGOD references are recorded as discovery-only. No directory entry is automatically treated as permission to crawl; each source needs individual verification and terms/robots review.
