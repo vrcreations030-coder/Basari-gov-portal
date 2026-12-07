@@ -246,3 +246,15 @@
 .eligibility-guide-card p { margin:0; color:#aabbd0; font-size:12px; line-height:1.8; }
 .eligibility-guide-grid .directory-safety-note { grid-column:1/-1; }
 @media(max-width:620px) { .eligibility-guide-grid { grid-template-columns:1fr; gap:10px; } .eligibility-guide-card { padding:16px; } }
+
+
+/* Public reader controls and scalable reading text */
+.reader-size-controls { display:inline-flex; align-items:center; gap:3px; padding:2px; border:1px solid rgba(129,153,180,.24); border-radius:7px; background:rgba(10,24,39,.48); }
+.reader-size-controls button { min-width:27px; min-height:27px; padding:3px 5px; border:1px solid transparent; border-radius:5px; background:transparent; color:inherit; font-size:10px; font-weight:800; cursor:pointer; }
+.reader-size-controls button[aria-pressed="true"] { border-color:rgba(115,194,185,.42); background:rgba(52,132,125,.2); color:#b6eee3; }
+.reader-size-controls button:focus-visible { outline:2px solid #d6b46e; outline-offset:2px; }
+.public-shell[data-reader-size="large"] .route-content :is(p,li,small,label,.published-meta,.directory-safety-note,.article-disclaimer,.article-facts strong,.article-source-panel p) { font-size: max(14px, 1.08em); line-height:1.75; }
+.public-shell[data-reader-size="largest"] .route-content :is(p,li,small,label,.published-meta,.directory-safety-note,.article-disclaimer,.article-facts strong,.article-source-panel p) { font-size: max(16px, 1.18em); line-height:1.8; }
+.public-shell[data-reader-size="large"] .route-content :is(h1,h2,h3) { line-height:1.4; }
+.public-shell[data-reader-size="largest"] .route-content :is(h1,h2,h3) { font-size: max(1.2em, 1.15rem); line-height:1.45; }
+@media(max-width:650px) { .reader-size-controls button { min-width:25px; min-height:29px; } .topline-right { gap:6px; } }
