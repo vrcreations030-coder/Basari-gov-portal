@@ -117,6 +117,14 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  const rows=items[module.id]||[];
  if(module.id==="departments") return <RegistryPanel/>;
  if(module.id==="content") return <ContentPanel/>;
- if(module.id==="system") return <AuditPanel/>;
+ if(module.id==="system") return <>
+  <section className="cc-module-page">
+   <div className="cc-module-banner"><div className="cc-module-symbol"><module.icon size={23}/></div><div><span>SYSTEM GOVERNANCE</span><h2>{module.label}</h2><p>{module.description}</p></div><i className={"cc-state "+statusTone(module.state)}>{module.state}</i></div>
+   <div className="cc-module-toolbar"><div><b>Security readiness</b><small>Live controls remain unavailable until Cloudflare Access, D1 and production policies are configured.</small></div><button className="cc-btn subtle" onClick={()=>onGo("overview")}><LayoutDashboard size={15}/> Back to overview</button></div>
+   <div className="cc-module-grid">{rows.map((r,i)=><article key={r.title}><div className="cc-module-card-top"><span><r.icon size={18}/></span><small>CONTROL {String(i+1).padStart(2,"0")}</small></div><h3>{r.title}</h3><p>{r.desc}</p><div className="cc-module-status"><i/>{r.status}</div><button disabled title="This control becomes available after its service and security requirements are met">Configure when ready <LockKeyhole size={13}/></button></article>)}</div>
+   <div className="cc-module-warning"><AlertTriangle size={17}/><span><b>Production gate:</b> Do not enable source ingestion, content publishing or outbound notifications until Access/MFA, D1 backups, audit writes and operational monitoring have been verified.</span></div>
+  </section>
+  <AuditPanel/>
+ </>;
  return <section className="cc-module-page"><div className="cc-module-banner"><div className="cc-module-symbol"><module.icon size={23}/></div><div><span>CONTROL MODULE</span><h2>{module.label}</h2><p>{module.description}</p></div><i className={"cc-state "+statusTone(module.state)}>{module.state}</i></div><div className="cc-module-toolbar"><div><b>Control surfaces</b><small>Actions remain disabled until required services and permissions are configured.</small></div><button className="cc-btn subtle" onClick={()=>onGo("overview")}><LayoutDashboard size={15}/> Back to overview</button></div><div className="cc-module-grid">{rows.map((r,i)=><article key={r.title}><div className="cc-module-card-top"><span><r.icon size={18}/></span><small>MODULE {String(i+1).padStart(2,"0")}</small></div><h3>{r.title}</h3><p>{r.desc}</p><div className="cc-module-status"><i/>{r.status}</div><button disabled title="This control becomes available after its service and security requirements are met">Configure when ready <LockKeyhole size={13}/></button></article>)}</div><div className="cc-module-warning"><AlertTriangle size={17}/><span><b>Control safety:</b> This module is a management surface blueprint, not a claim that external integrations are active. No outbound messages, publishing, payments or destructive operations can run from this screen yet.</span></div></section>;
 }
