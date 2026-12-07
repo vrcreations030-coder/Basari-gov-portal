@@ -2,6 +2,7 @@ import RegistryPanel from "./admin/RegistryPanel";
 import ContentPanel from "./admin/ContentPanel";
 import AuditPanel from "./admin/AuditPanel";
 import NotificationPanel from "./admin/NotificationPanel";
+import SeoPanel from "./admin/SeoPanel";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -134,6 +135,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  if(module.id==="departments") return <RegistryPanel initialMode="departments"/>;
  if(module.id==="content") return <ContentPanel/>;
  if(module.id==="broadcast") return <NotificationPanel/>;
+ if(module.id==="seo") return <SeoPanel/>;
  if(module.id==="system") return <>
   <section className="cc-module-page">
    <div className="cc-module-banner"><div className="cc-module-symbol"><module.icon size={23}/></div><div><span>SYSTEM GOVERNANCE</span><h2>{module.label}</h2><p>{module.description}</p></div><i className={"cc-state "+statusTone(module.state)}>{module.state}</i></div>
