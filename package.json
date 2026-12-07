@@ -12,7 +12,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b --pretty",
     "security:audit": "npm audit --omit=dev",
-    "generate:sitemap": "node scripts/generate-sitemap.mjs"
+    "generate:sitemap": "node scripts/generate-sitemap.mjs",
+    "test:sitemap": "node scripts/test-sitemap.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
