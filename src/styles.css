@@ -97,3 +97,18 @@
 .app-entry-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;background:#eaf5f4;color:#087b76}
 .directory-safety-note{padding:13px 15px;border-left:3px solid #d1a44e;background:#fff9ed;color:#6f5b32;border-radius:0 8px 8px 0;font-size:11px;line-height:1.7}
 @media(max-width:650px){.directory-entry-grid{grid-template-columns:1fr}.directory-entry-card{padding:14px}.entry-number{flex-basis:68px;font-size:18px}}
+
+
+/* Structured public article layouts */
+.article-content-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:18px;align-items:start;margin:24px 0}
+.article-guide-card{min-width:0;padding:24px;border:1px solid #263950;border-radius:16px;background:linear-gradient(145deg,#12243a,#101b2c)}
+.article-guide-card h2{margin:8px 0 10px;color:#f1f6fc;font:700 22px Manrope,'Noto Sans Devanagari',sans-serif}
+.article-guide-card>p{margin:0;color:#aab9cb;font-size:14px;line-height:1.8}
+.article-checklist{display:grid;gap:12px;margin-top:20px;padding-top:18px;border-top:1px solid #263950}
+.article-checklist>div{display:flex;align-items:flex-start;gap:10px;color:#d4e2ef;font-size:13px;line-height:1.6}
+.article-checklist svg{flex:none;color:#72d8c8;margin-top:2px}
+.article-content-grid .article-source-panel{height:fit-content;margin:0}
+.article-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.article-facts>div{min-width:0}
+.article-facts strong{overflow-wrap:anywhere}
+@media(max-width:760px){.article-content-grid{grid-template-columns:1fr;gap:12px;margin:18px 0}.article-guide-card{padding:19px}.article-guide-card h2{font-size:19px}.article-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.article-facts>div{padding:12px}}
