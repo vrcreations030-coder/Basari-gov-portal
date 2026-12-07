@@ -51,6 +51,8 @@ npx wrangler d1 create basari-gov-portal
 ## 5. Before announcing the portal
 
 - [ ] Confirm homepage, mobile navigation, language toggle, search, category pages and official links.
+- [ ] Open `view-source:` for each of the 14 prerendered public routes and confirm route-specific title, description and visible main heading are present before JavaScript runs.
+- [ ] Confirm dynamic article detail pages render correctly after the published-content API responds; article-specific static prerendering is not part of the 14-route build.
 - [ ] Confirm there are no invented live metrics or unverified scheme/job records.
 - [ ] Open `/sitemap.xml` after deployment and submit it to Search Console/Bing Webmaster for stable public routes.
 - [ ] Open `/api/v1/sitemap.xml` on the API origin (or same-host `/api/v1/sitemap.xml`) and submit it separately; it lists published article URLs and refreshes from D1. It requires `PUBLIC_SITE_URL` and a working D1 database.
@@ -62,7 +64,7 @@ npx wrangler d1 create basari-gov-portal
 
 - No Cloudflare D1 database has been provisioned in this repository's deployment configuration.
 - No production domain/Pages hostname has been confirmed in source control; `SITE_URL` must be set in the Pages build environment before a static sitemap is emitted, and Worker `PUBLIC_SITE_URL` must be set for the published-article sitemap.
-- Public routes are currently client-rendered by the Vite SPA. Route-specific metadata is updated in the browser, but server-side rendering/static prerendering is not yet implemented; do not treat the current metadata or sitemap as a substitute for prerendering.
+- The production build now server-renders 14 stable public routes to static HTML with route-specific titles, descriptions and canonical URLs when `SITE_URL` is configured. Dynamic article detail pages still depend on the published-content API at runtime and are not individually prerendered. Search results remain noindex.
 - No official department or content records have been imported into D1.
 - Source scanning is deliberately disabled pending per-source terms/robots review and SSRF-safe fetching.
 - WhatsApp, AI provider, social publishing, weather/AQI and gold/silver feeds are not connected.
