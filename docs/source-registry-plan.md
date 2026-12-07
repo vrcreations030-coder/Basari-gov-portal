@@ -1,0 +1,60 @@
+# Official source registry — onboarding plan
+
+## Primary directory of record
+
+Use the Integrated Government Online Directory (IGOD), maintained by the National Informatics Centre, as the discovery index for official government websites. IGOD describes its purpose as a single-point directory for Indian Government websites at Union, State and sector levels.
+
+- IGOD about and scope: https://igod.gov.in/about_us
+- IGOD categories: https://igod.gov.in/categories
+- Madhya Pradesh departments: https://igod.gov.in/sg/MP/E003/organizations
+- Uttar Pradesh departments: https://igod.gov.in/sg/UP/E003/organizations
+- Madhya Pradesh state directory: https://igod.gov.in/sg/MP/categories
+- Uttar Pradesh state directory: https://igod.gov.in/sg/UP/categories
+
+The current IGOD department category pages show 54 Madhya Pradesh department entries and 53 Uttar Pradesh department entries. These are directory counts, not a guarantee that every department has an active feed or that every listed organization is a department. Reconcile the records against each state's current official portal before enabling scans.
+
+## Central Government
+
+Use IGOD Union Government categories to maintain separate entity types:
+- Ministries
+- Departments
+- Independent Departments
+- Attached / Subordinate Offices
+- Commissions / Committees
+- Statutory / Autonomous Bodies
+- PSUs / JVs / Companies / Societies
+- Academies / Institutions
+
+Do not add ministry and department totals together as if they were the same organizational level. Keep parent-child relationships in `government_units.parent_id`.
+
+## Source onboarding checklist
+
+For every department or agency:
+1. Capture its official display name in English and Hindi where available.
+2. Resolve the canonical official website from IGOD and cross-check the state/central portal.
+3. Identify announcement pages, press release pages, recruitment notices, scheme pages, RSS feeds or documented APIs.
+4. Record source type, canonical URL, expected scan interval and responsible unit.
+5. Review terms of use, robots policy, rate limits and whether automated access is permitted.
+6. Store a screenshot or source metadata snapshot for audit when appropriate.
+7. Start with `enabled = 0`; an administrator must approve the source before scheduled scanning.
+8. Record last check, HTTP status, last success, next check and source health.
+9. Verify official apply URLs separately before publishing any citizen-facing post.
+
+## Ingestion safety requirements
+
+- Allowlist approved hostnames. Never accept arbitrary fetch URLs from user input.
+- Resolve DNS and reject loopback, private, link-local and cloud metadata IP ranges to prevent SSRF.
+- Re-check every redirect target and cap redirect count.
+- Enforce per-host rate limits, request timeout, response byte limits and supported MIME types.
+- Respect robots policy and source terms. Prefer official RSS/API over HTML parsing.
+- Treat fetched HTML/PDF text as untrusted data; never execute it or follow instructions embedded in it.
+- Hash normalized content for duplicate detection and retain revision history when the source changes.
+- Do not publish automatically until source quality and risk-based editorial rules are implemented.
+
+## First onboarding batches
+
+1. Central: PIB releases, Gazette of India, ministry/department websites and official recruitment bodies.
+2. Madhya Pradesh: state portal, department pages, MPOnline/e-District links where officially referenced, MPPSC and ESB notices.
+3. Uttar Pradesh: state portal, department pages, official information/public relations releases, UPPSC and UPSSSC notices.
+
+Each named portal must be independently verified before it is inserted as an active source. Directory discovery alone does not authorize scraping or guarantee an API/feed exists.
