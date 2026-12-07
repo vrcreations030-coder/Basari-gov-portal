@@ -46,7 +46,7 @@ npx wrangler d1 create basari-gov-portal
 - [ ] Confirm unauthenticated visitors cannot open `/admin` or `/api/admin/*`.
 - [ ] Verify Pages sends `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow, noarchive` on `/admin*`; keep the Cloudflare Access gate as the actual security boundary.
 - [ ] Verify `GET /api/admin/me` and `GET /api/admin/summary` succeed only for an active member with the required permission.
-- [ ] Admin writes are limited to source-gated draft creation, revision-checked editing of unpublished drafts, and creation of disabled source candidates. There is no source approval/enable, scan, review, publish, archive or admin-member write API. Keep these controls locked until their own action-level authorization, validation, audit and abuse protections are implemented.
+- [ ] Admin writes include source-gated draft creation/editing, disabled source-candidate registration, immutable independent editorial review, and guarded publishing. Verify that the reviewer differs from the draft creator and the publisher differs from the reviewer. Source enable/approval, scanning, archive and admin-member write APIs remain unavailable.
 
 ## 5. Before announcing the portal
 
