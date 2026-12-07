@@ -45,6 +45,18 @@ Village Post Basari, District Chhatarpur, Madhya Pradesh 471105, India
 
 The publisher is independent and does not represent any government department.
 
+## Cloudflare Pages frontend setup (owner action required)
+
+1. In Cloudflare, open **Workers & Pages → Create → Pages → Connect to Git** and select this repository.
+2. Set production branch to `main`.
+3. Set build command to `npm run build` and output directory to `dist`.
+4. Use Node.js 22 or newer in the build environment.
+5. Deploy the Pages frontend first. Add the production domain to `ALLOWED_ORIGIN` only after the domain is assigned.
+6. The frontend currently expects the API at the same origin under `/api/*`. Configure a Cloudflare Worker route for that path, or update the frontend API base when a separate API hostname is chosen.
+7. Add a production sitemap only after the final domain is confirmed. Do not submit a guessed domain to search engines.
+
+The public site can be deployed separately from the API, but live records, search and admin metrics require the Worker and D1 setup below. Keep `/admin` behind Cloudflare Access before sharing the admin URL.
+
 ## Cloudflare D1 setup (owner action required)
 
 The D1 database is not provisioned yet. Do not deploy the API until the database is created and the placeholder ID in `worker/wrangler.toml` is replaced.
@@ -75,5 +87,5 @@ Never paste Cloudflare API tokens or other secrets into chat or commit them to t
 - D1 migrations cover government organizations, sources, content, revisions, audit, alert subscribers, notification jobs, admin membership and source-check controls.
 - Official IGOD directory references are recorded as discovery-only. They do not authorize automated crawling; each source needs an individual policy and ownership review.
 - Admin role/permission matrix is defined. Cloudflare Access JWT verification and membership-enforced admin routes are not yet implemented.
-- Source scanning, public content pages, live weather/air-quality/metals data, messaging provider integrations and production deployment are not yet active.
+- Public pages now consume the published-only API when it is deployed; scheme/news detail templates and search are implemented.- Cloudflare Pages security headers, SPA routing, robots policy and favicon are included. The final sitemap is deferred until the production domain is known.- Source scanning, live weather/air-quality/metals data, messaging provider integrations and production deployment are not yet active.
 - GitHub Actions checks are being expanded to typecheck both the frontend and Worker.
