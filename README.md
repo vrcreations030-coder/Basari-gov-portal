@@ -83,13 +83,13 @@ Never paste Cloudflare API tokens or other secrets into chat or commit them to t
 
 ## Current implementation status
 
-- Frontend: responsive Hindi/English public portal shell, state selection, published-only update lists, search, article routes, department directory views, citizen-service links and mobile navigation.
+- Frontend: responsive Hindi/English public portal, persistent region selection, published-only lists and search, distinct scheme/recruitment/result/news article guidance layouts, verified-update strip, bilingual helpline and government-app directories, citizen-service links, department views and mobile navigation.
 - Worker API: health, public summary, verified department list, published-only content list/search/detail, and protected read-only admin identity/summary/source/department endpoints.
 - Admin security: Cloudflare Access JWT signature, issuer, audience and expiry verification; active D1 membership and role permission checks. The Access application, MFA policy, production variables and owner membership row still require account setup and live verification.
 - Database: D1 migrations cover government units, source registry, content, revisions, audit events, alert subscribers/preferences/jobs, admin membership and source-host controls.
 - Source discovery: IGOD references are recorded as discovery-only. No directory entry is automatically treated as permission to crawl; each source needs individual verification and terms/robots review.
 - Scanner: deliberately disabled until approved source records, hostname allowlists, redirect/DNS checks, per-host rate limits, response limits and SSRF-safe fetching are implemented.
-- Editorial workflow: the public API exposes only records with `published` status. There are no fabricated posts or placeholder activity metrics. Admin write/publish endpoints are not enabled.
+- Editorial workflow: the public API exposes only records with `published` status. Article pages show available publication/review metadata and type-specific verification checklists; they do not invent missing eligibility, benefit, vacancy or result details. There are no fabricated posts or placeholder activity metrics. Admin write/publish endpoints are not enabled.
 - Integrations not active: WhatsApp/Telegram delivery, AI provider, social publishing, live weather/AQI, gold/silver feeds and advertising accounts.
 - SEO: route metadata, robots policy, security headers and SPA fallback are present. Full prerendering/SSR and a production sitemap remain pending; do not claim full search-engine readiness yet.
 - Deployment: no production Pages project, Worker, D1 database or custom domain has been confirmed. See the launch checklist for the account-side steps.
