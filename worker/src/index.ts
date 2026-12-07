@@ -205,10 +205,30 @@ export default {
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
 
       let payload: unknown;
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 32768) return response({ error: "Draft payload is too large" }, 413, origin);
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
       try {
-        const rawBody = await request.text();
-        if (new TextEncoder().encode(rawBody).byteLength > 32768) return response({ error: "Draft payload is too large" }, 413, origin);
-        payload = JSON.parse(rawBody);
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          totalBytes += part.value.byteLength;
+          if (totalBytes > 32768) {
+            await reader.cancel();
+            return response({ error: "Draft payload is too large" }, 413, origin);
+          }
+          chunks.push(part.value);
+        }
+        const bodyBytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bodyBytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        payload = JSON.parse(new TextDecoder().decode(bodyBytes));
       } catch {
         return response({ error: "Invalid JSON body" }, 400, origin);
       }
