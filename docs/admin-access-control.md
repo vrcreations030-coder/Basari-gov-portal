@@ -36,7 +36,7 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Restrict CORS to the exact production frontend origin, but do not treat CORS as authentication.
 - Log administrative changes without storing OTPs, access tokens, full phone numbers or sensitive personal data.
 - Back up D1 and test restore procedures.
-- Do not expose admin write endpoints until JWT verification and membership checks are implemented and tested.
+- Admin write endpoints remain disabled. Before adding them, implement action-level validation, audit logging, abuse controls and explicit confirmation for high-impact changes.
 
 ## Current implementation status
 
@@ -44,7 +44,10 @@ The permission map is a starting policy and must be reviewed before enabling wri
 - Admin member registry: schema added in migration `0002_admin_and_source_controls.sql`.
 - Access JWT verification: implemented in `worker/src/admin-auth.ts` using JOSE, RS256, issuer, audience and the Cloudflare Access JWKS endpoint.
 - Active membership enforcement: implemented; the Access subject, email, active status and D1 role are checked server-side.
-- Read-only admin identity and metrics endpoints: `GET /api/admin/me` and `GET /api/admin/summary` require the `dashboard:read` permission.
+- Read-only admin identity and metrics endpoints: `GET /api/admin/me` and `GET /api/admin/summary` require `dashboard:read`.
+- Read-only source registry endpoint: `GET /api/admin/sources` requires `sources:read`.
+- Read-only department registry endpoint: `GET /api/admin/departments` requires `departments:read`.
+- The Department Control screen uses these protected endpoints to show registry records; it cannot enable, edit or scan a source.
 - Admin frontend: fails closed until `/api/admin/me` confirms an active administrator.
 - Owner setup still required: set `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` as Worker variables, create the Cloudflare Access application, enforce MFA, and add the owner's Access subject/email as an active `super_admin` record.
 - Admin write endpoints: intentionally not exposed.
