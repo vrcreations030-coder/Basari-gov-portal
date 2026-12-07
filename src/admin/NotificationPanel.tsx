@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, Bell, RefreshCw, ShieldCheck } from "lucide-react";
+import { Bell, RefreshCw, ShieldCheck } from "lucide-react";
 import { apiUrl } from "../api";
 
 type QueueCount = { channel: string; status: string; total: number };
