@@ -16,7 +16,7 @@ type Module = {id:ModuleId; label:string; group:string; description:string; icon
 const modules:Module[] = [
  {id:"overview",label:"Command overview",group:"CONTROL ROOM",description:"A live operational picture of the entire BASARI platform.",icon:LayoutDashboard,state:"Foundation"},
  {id:"research",label:"AI Research Lab",group:"INTELLIGENCE",description:"Source discovery, extraction, comparison and editorial drafting.",icon:Bot,state:"Not connected"},
- {id:"content",label:"Content command",group:"INTELLIGENCE",description:"Schemes, jobs, results, notices, news and protected revision history.",icon:FileText,state:"Read-only"},
+ {id:"content",label:"Content command",group:"INTELLIGENCE",description:"Source-gated draft creation, editorial register and protected revision history; review and publishing controls remain locked.",icon:FileText,state:"Draft only"},
  {id:"campaigns",label:"Homepage & campaigns",group:"INTELLIGENCE",description:"Hero stories, urgent ticker, featured updates and homepage slots.",icon:Megaphone,state:"Planned"},
  {id:"media",label:"Media studio",group:"INTELLIGENCE",description:"Thumbnails, infographics, image assets and media approvals.",icon:Image,state:"Planned"},
  {id:"departments",label:"Department control",group:"PORTAL CONTROL",description:"Central, MP and UP department registry and source health.",icon:Building2,state:"Registry setup"},
