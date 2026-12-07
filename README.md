@@ -44,3 +44,36 @@ BASARI
 Village Post Basari, District Chhatarpur, Madhya Pradesh 471105, India
 
 The publisher is independent and does not represent any government department.
+
+## Cloudflare D1 setup (owner action required)
+
+The D1 database is not provisioned yet. Do not deploy the API until the database is created and the placeholder ID in `worker/wrangler.toml` is replaced.
+
+From the `worker/` directory after installing the Worker dependencies:
+
+```bash
+npx wrangler d1 create basari-gov-portal
+```
+
+Copy the returned database ID into `worker/wrangler.toml`, then apply migrations:
+
+```bash
+npx wrangler d1 migrations apply basari-gov-portal --remote
+```
+
+For a local development database, use:
+
+```bash
+npx wrangler d1 migrations apply basari-gov-portal --local
+```
+
+Never paste Cloudflare API tokens or other secrets into chat or commit them to this repository.
+
+## Current build status
+
+- Frontend admin foundation and Worker API skeleton are committed.
+- D1 migrations cover government organizations, sources, content, revisions, audit, alert subscribers, notification jobs, admin membership and source-check controls.
+- Official IGOD directory references are recorded as discovery-only. They do not authorize automated crawling; each source needs an individual policy and ownership review.
+- Admin role/permission matrix is defined. Cloudflare Access JWT verification and membership-enforced admin routes are not yet implemented.
+- Source scanning, public content pages, live weather/air-quality/metals data, messaging provider integrations and production deployment are not yet active.
+- GitHub Actions checks are being expanded to typecheck both the frontend and Worker.
