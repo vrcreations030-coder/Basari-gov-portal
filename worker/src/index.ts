@@ -298,11 +298,11 @@ export default {
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
         input = parsed as Record<string, unknown>;
       } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
-      const allowed = new Set(["expected_revision", "title", "title_hi", "slug", "summary", "summary_hi", "official_source_url", "announcement_date"]);
+      const allowed = new Set(["expected_revision", "title", "title_hi", "slug", "summary", "summary_hi", "article_body", "details_json", "official_source_url", "announcement_date"]);
       if (Object.keys(input).some(key => !allowed.has(key)) || !Number.isInteger(input.expected_revision) || (input.expected_revision as number) < 1) {
         return response({ error: "Unsupported fields or invalid expected_revision" }, 400, origin);
       }
-      const current = await env.DB.prepare("SELECT c.id, c.title, c.title_hi, c.slug, c.summary, c.summary_hi, c.official_source_url, c.announcement_date, c.status, s.source_url, s.enabled, s.terms_reviewed_at, s.robots_reviewed_at, u.is_active, u.verification_status, (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=c.id) AS revision_number FROM content_items c JOIN source_registry s ON s.id=c.source_id JOIN government_units u ON u.id=c.unit_id WHERE c.id=? LIMIT 1")
+      const current = await env.DB.prepare("SELECT c.id, c.title, c.title_hi, c.slug, c.summary, c.summary_hi, c.article_body, c.details_json, c.official_source_url, c.announcement_date, c.status, s.source_url, s.enabled, s.terms_reviewed_at, s.robots_reviewed_at, u.is_active, u.verification_status, (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=c.id) AS revision_number FROM content_items c JOIN source_registry s ON s.id=c.source_id JOIN government_units u ON u.id=c.unit_id WHERE c.id=? LIMIT 1")
         .bind(editMatch[1]).first<Record<string, unknown>>();
       if (!current) return response({ error: "Draft not found" }, 404, origin);
       if (current.status !== "drafted") return response({ error: "Only unpublished drafted records can be edited" }, 409, origin);
@@ -312,16 +312,26 @@ export default {
       }
       const next: Record<string, string | null> = {
         title: current.title as string, title_hi: current.title_hi as string | null, slug: current.slug as string,
-        summary: current.summary as string | null, summary_hi: current.summary_hi as string | null,
-        official_source_url: current.official_source_url as string, announcement_date: current.announcement_date as string | null
+        summary: current.summary as string | null, summary_hi: current.summary_hi as string | null, article_body: current.article_body as string | null,
+        details_json: current.details_json as string | null, official_source_url: current.official_source_url as string, announcement_date: current.announcement_date as string | null
       };
-      const limits: Record<string, number> = { title: 240, title_hi: 240, slug: 120, summary: 1500, summary_hi: 1500, official_source_url: 2048, announcement_date: 10 };
+      const limits: Record<string, number> = { title: 240, title_hi: 240, slug: 120, summary: 1500, summary_hi: 1500, article_body: 20000, details_json: 12000, official_source_url: 2048, announcement_date: 10 };
       for (const [key, max] of Object.entries(limits)) {
         if (!(key in input)) continue;
         const value = input[key];
         if (value === null || value === "") { next[key] = null; continue; }
         if (typeof value !== "string" || value.trim().length === 0 || value.length > max) return response({ error: "Invalid field: " + key }, 400, origin);
         next[key] = value.trim();
+      }
+      if (next.details_json) {
+        try {
+          const parsed: unknown = JSON.parse(next.details_json);
+          const allowedKeys = new Set(["eligibility", "benefits", "documents", "applicationSteps", "importantDates", "vacancies", "qualifications", "ageLimit", "fees", "examDates", "resultInstructions"]);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+              Object.entries(parsed).some(([key, value]) => !allowedKeys.has(key) || !Array.isArray(value) ||
+                value.length > 30 || value.some(entry => typeof entry !== "string" || entry.length > 500))) throw new Error("Invalid details");
+          next.details_json = JSON.stringify(parsed);
+        } catch { return response({ error: "Structured details must be valid JSON using only the documented fields and text arrays" }, 400, origin); }
       }
       if (!next.title || !next.slug || !next.official_source_url || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next.slug)) return response({ error: "Title, slug and a valid slug are required" }, 400, origin);
       if (next.announcement_date) {
@@ -336,13 +346,13 @@ export default {
       const changed = Object.keys(next).filter(key => next[key] !== (current[key] ?? null));
       if (!changed.length) return response({ error: "No changes supplied" }, 400, origin);
       const revision = (input.expected_revision as number) + 1;
-      const snapshot = JSON.stringify({ title: current.title, title_hi: current.title_hi, slug: current.slug, summary: current.summary, summary_hi: current.summary_hi, official_source_url: current.official_source_url, announcement_date: current.announcement_date });
+      const snapshot = JSON.stringify({ title: current.title, title_hi: current.title_hi, slug: current.slug, summary: current.summary, summary_hi: current.summary_hi, article_body: current.article_body, details_json: current.details_json, official_source_url: current.official_source_url, announcement_date: current.announcement_date });
       try {
         const results = await env.DB.batch([
           env.DB.prepare("INSERT INTO content_revisions (id,content_id,revision_number,change_summary,snapshot_json) SELECT ?,id,?,?,? FROM content_items WHERE id=? AND status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=?)=?")
             .bind(crypto.randomUUID(), revision, "Draft edited: " + changed.join(", "), snapshot, editMatch[1], editMatch[1], input.expected_revision),
-          env.DB.prepare("UPDATE content_items AS c SET title=?,title_hi=?,slug=?,summary=?,summary_hi=?,official_source_url=?,announcement_date=?,updated_at=CURRENT_TIMESTAMP WHERE c.id=? AND c.status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=c.id)=?")
-            .bind(next.title, next.title_hi, next.slug, next.summary, next.summary_hi, next.official_source_url, next.announcement_date, editMatch[1], revision),
+          env.DB.prepare("UPDATE content_items AS c SET title=?,title_hi=?,slug=?,summary=?,summary_hi=?,article_body=?,details_json=?,official_source_url=?,announcement_date=?,updated_at=CURRENT_TIMESTAMP WHERE c.id=? AND c.status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=c.id)=?")
+            .bind(next.title, next.title_hi, next.slug, next.summary, next.summary_hi, next.article_body, next.details_json, next.official_source_url, next.announcement_date, editMatch[1], revision),
           env.DB.prepare("INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) SELECT ?,?,'content.draft_edited','content_item',?,? WHERE EXISTS (SELECT 1 FROM content_revisions WHERE content_id=? AND revision_number=?)")
             .bind(crypto.randomUUID(), auth.admin.id, editMatch[1], JSON.stringify({ status: "drafted", revision_number: revision, fields_changed: changed }), editMatch[1], revision)
         ]);
@@ -489,7 +499,7 @@ export default {
           env.DB.prepare(`
             INSERT INTO content_revisions (id, content_id, revision_number, change_summary, snapshot_json)
             VALUES (?, ?, 1, 'Initial draft created', ?)
-          `).bind(revisionId, id, JSON.stringify({ title, title_hi: titleHi, slug, summary, summary_hi: summaryHi, official_source_url: officialUrl.toString(), announcement_date: announcementDate })),
+          `).bind(revisionId, id, JSON.stringify({ title, title_hi: titleHi, slug, summary, summary_hi: summaryHi, article_body: articleBody, details_json: detailsJson, official_source_url: officialUrl.toString(), announcement_date: announcementDate })),
           env.DB.prepare(`
             INSERT INTO audit_events (id, actor_id, action, entity_type, entity_id, metadata_json)
             VALUES (?, ?, 'content.draft_created', 'content_item', ?, ?)
@@ -524,7 +534,7 @@ export default {
         }
         const rows = await env.DB.prepare(`
           SELECT c.id, c.content_type, c.title, c.title_hi, c.slug, c.summary, c.summary_hi,
-                 c.official_source_url, c.announcement_date, c.first_published_at,
+                 c.official_source_url, c.announcement_date, c.article_body, c.details_json, c.first_published_at,
                  c.last_updated_at, c.next_review_at, c.status, c.risk_level,
                  c.created_at, c.updated_at,
                  u.name_en AS department_name_en, u.name_hi AS department_name_hi,
