@@ -47,6 +47,10 @@ export default function ContentPanel() {
   const [revisionPanels, setRevisionPanels] = useState<Record<string, RevisionPanelState>>({});
   const [sources, setSources] = useState<DraftSource[]>([]);
   const [draftOpen, setDraftOpen] = useState(false);
+  const [editing, setEditing] = useState<EditorialItem | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editMessage, setEditMessage] = useState("");
+  const [editForm, setEditForm] = useState({ title: "", title_hi: "", slug: "", summary: "", summary_hi: "", official_source_url: "", announcement_date: "" });
   const [draftSaving, setDraftSaving] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
   const [draft, setDraft] = useState({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", official_source_url: "", announcement_date: "" });
@@ -93,6 +97,29 @@ export default function ContentPanel() {
     } finally {
       setDraftSaving(false);
     }
+  }
+
+  async function saveDraftEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing || editSaving) return;
+    setEditSaving(true);
+    setEditMessage("");
+    try {
+      const response = await fetch(apiUrl("/api/admin/content/" + encodeURIComponent(editing.id)), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ...editForm, expected_revision: editing.revision_count,
+          title_hi: editForm.title_hi || null, summary: editForm.summary || null,
+          summary_hi: editForm.summary_hi || null, announcement_date: editForm.announcement_date || null })
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Draft update failed.");
+      setEditMessage("Draft updated. A new revision and audit event were recorded; it remains unpublished.");
+      setEditing(null);
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setEditMessage(error instanceof Error ? error.message : "Draft update failed.");
+    } finally { setEditSaving(false); }
   }
 
   async function toggleRevisionHistory(contentId: string) {
@@ -157,7 +184,8 @@ export default function ContentPanel() {
       <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Draft creation is limited to reviewed official sources. Review and publishing controls remain disabled.</p></div>
       <div className="cc-editorial-head-actions"><button type="button" onClick={() => setDraftOpen(value => !value)} disabled={eligibleSources.length === 0}><Plus size={14}/> Create draft</button><button type="button" onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button></div>
     </div>
-    {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}\n    {eligibleSources.length === 0 && <p className="cc-draft-hint">No enabled source has both terms and robots reviews recorded. Draft creation stays disabled until a source is reviewed and verified.</p>}
+    {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}
+    {editMessage && <p className="cc-draft-message" role="status">{editMessage}</p>}\n    {eligibleSources.length === 0 && <p className="cc-draft-hint">No enabled source has both terms and robots reviews recorded. Draft creation stays disabled until a source is reviewed and verified.</p>}
     {draftOpen && <form className="cc-draft-form" onSubmit={createDraft}>
       <div className="cc-draft-form-head"><strong>New unpublished draft</strong><span>All drafts start as high-risk and require independent review.</span></div>
       <label>Reviewed official source<select required value={draft.source_id} onChange={event => {
@@ -199,7 +227,23 @@ export default function ContentPanel() {
             : revisionPanels[item.id].revisions.length === 0 ? <span>No revision records have been recorded yet.</span>
             : revisionPanels[item.id].revisions.map(revision => <div key={revision.id}><b>Revision {revision.revision_number}</b><span>{revision.change_summary || "No change summary recorded"}</span><time>{revision.created_at}</time></div>)}
         </div>}
-        <div className="cc-editorial-actions">{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}{safeExternalUrl(item.official_source_url) && <a href={safeExternalUrl(item.official_source_url)!} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a>}</div>
+        {editing?.id === item.id && <form className="cc-draft-form" onSubmit={saveDraftEdit}>
+          <div className="cc-draft-form-head"><strong>Edit unpublished draft</strong><span>Revision {editing.revision_count}; edits are blocked if another administrator changes this draft first</span></div>
+          <div className="cc-draft-grid">
+            <label>English title<input required maxLength={240} value={editForm.title} onChange={event => setEditForm(value => ({ ...value, title: event.target.value }))}/></label>
+            <label>Hindi title<input maxLength={240} value={editForm.title_hi} onChange={event => setEditForm(value => ({ ...value, title_hi: event.target.value }))}/></label>
+            <label>URL slug<input required maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={editForm.slug} onChange={event => setEditForm(value => ({ ...value, slug: event.target.value }))}/></label>
+            <label>Announcement date<input type="date" value={editForm.announcement_date} onChange={event => setEditForm(value => ({ ...value, announcement_date: event.target.value }))}/></label>
+            <label>Official source URL<input required type="url" value={editForm.official_source_url} onChange={event => setEditForm(value => ({ ...value, official_source_url: event.target.value }))}/></label>
+          </div>
+          <label>English summary<textarea rows={3} maxLength={1500} value={editForm.summary} onChange={event => setEditForm(value => ({ ...value, summary: event.target.value }))}/></label>
+          <label>Hindi summary<textarea rows={3} maxLength={1500} value={editForm.summary_hi} onChange={event => setEditForm(value => ({ ...value, summary_hi: event.target.value }))}/></label>
+          <div className="cc-draft-form-actions"><button type="button" disabled={editSaving} onClick={() => setEditing(null)}>Cancel</button><button type="submit" disabled={editSaving}>{editSaving ? "Saving…" : "Save new revision"}</button></div>
+        </form>}
+        <div className="cc-editorial-actions">{item.status === "drafted" && <button type="button" onClick={() => {
+          setEditing(item); setEditMessage("");
+          setEditForm({ title: item.title, title_hi: item.title_hi || "", slug: item.slug, summary: item.summary || "", summary_hi: item.summary_hi || "", official_source_url: item.official_source_url, announcement_date: item.announcement_date || "" });
+        }}>Edit draft</button>}{item.status === "published" && <a href={item.content_type === "scheme" ? "/yojana/" + item.slug + "/" : "/news/" + item.slug + "/"} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={12}/></a>}{safeExternalUrl(item.official_source_url) && <a href={safeExternalUrl(item.official_source_url)!} target="_blank" rel="noopener noreferrer">Official source <ExternalLink size={12}/></a>}</div>
       </article>)}</div><div className="cc-editorial-pagination"><button type="button" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button><span>Records {offset + (items.length ? 1 : 0)}–{offset + items.length}</span><button type="button" disabled={!hasMore} onClick={() => setOffset(value => value + 50)}>Next</button></div></>}
   </section>;
 }
