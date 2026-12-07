@@ -1,7 +1,10 @@
+import { requireAdminPermission } from "./admin-auth";
 export interface Env {
   DB: D1Database;
   ENVIRONMENT: string;
   ALLOWED_ORIGIN: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
 }
 
 const jsonHeaders = {
@@ -55,6 +58,34 @@ export default {
         environment: env.ENVIRONMENT,
         timestamp: new Date().toISOString()
       }, 200, origin);
+    }
+
+    if (url.pathname === "/api/admin/me") {
+      const auth = await requireAdminPermission(request, env, "dashboard:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      return response({
+        admin: {
+          id: auth.admin.id,
+          email: auth.admin.email,
+          display_name: auth.admin.display_name,
+          role: auth.admin.role
+        }
+      }, 200, origin);
+    }
+
+    if (url.pathname === "/api/admin/summary") {
+      const auth = await requireAdminPermission(request, env, "dashboard:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      try {
+        const [units, posts, sources] = await Promise.all([
+          env.DB.prepare("SELECT level, state_code, COUNT(*) AS total FROM government_units WHERE is_active = 1 GROUP BY level, state_code").all(),
+          env.DB.prepare("SELECT status, COUNT(*) AS total FROM content_items GROUP BY status").all(),
+          env.DB.prepare("SELECT health_status, COUNT(*) AS total FROM source_registry GROUP BY health_status").all()
+        ]);
+        return response({ status: "connected", departments: units.results, posts: posts.results, sources: sources.results }, 200, origin);
+      } catch {
+        return response({ error: "Admin metrics are unavailable" }, 503, origin);
+      }
     }
 
     if (url.pathname === "/api/v1/summary") {
