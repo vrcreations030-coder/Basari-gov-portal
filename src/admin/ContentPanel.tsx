@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ChevronDown, ExternalLink, FileText, History, Plus, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { apiUrl, safeExternalUrl } from "../api";
 
@@ -64,7 +64,7 @@ export default function ContentPanel() {
     return () => controller.abort();
   }, [refresh]);
 
-  async function createDraft(event: React.FormEvent<HTMLFormElement>) {
+  async function createDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (draftSaving) return;
     setDraftSaving(true);
@@ -157,7 +157,7 @@ export default function ContentPanel() {
       <div><span>PROTECTED EDITORIAL REGISTER</span><h2>Content command</h2><p>Draft creation is limited to reviewed official sources. Review and publishing controls remain disabled.</p></div>
       <div className="cc-editorial-head-actions"><button type="button" onClick={() => setDraftOpen(value => !value)} disabled={eligibleSources.length === 0}><Plus size={14}/> Create draft</button><button type="button" onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button></div>
     </div>
-    {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}
+    {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}\n    {eligibleSources.length === 0 && <p className="cc-draft-hint">No enabled source has both terms and robots reviews recorded. Draft creation stays disabled until a source is reviewed and verified.</p>}
     {draftOpen && <form className="cc-draft-form" onSubmit={createDraft}>
       <div className="cc-draft-form-head"><strong>New unpublished draft</strong><span>All drafts start as high-risk and require independent review.</span></div>
       <label>Reviewed official source<select required value={draft.source_id} onChange={event => {
