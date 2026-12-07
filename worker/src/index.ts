@@ -110,6 +110,50 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/admin/content") {
+      const auth = await requireAdminPermission(request, env, "content:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      try {
+        const status = url.searchParams.get("status");
+        const type = url.searchParams.get("type");
+        const rawQuery = url.searchParams.get("q");
+        const query = rawQuery?.trim() ?? null;
+        const limit = Number(url.searchParams.get("limit") ?? "25");
+        const offset = Number(url.searchParams.get("offset") ?? "0");
+        const allowedStatuses = ["detected", "extracted", "analyzed", "drafted", "verification", "approved", "published", "rejected", "archived"];
+        const allowedTypes = ["scheme", "recruitment", "result", "notice", "news", "service_update", "other"];
+        if (status && !allowedStatuses.includes(status)) return response({ error: "Invalid content status filter" }, 400, origin);
+        if (type && !allowedTypes.includes(type)) return response({ error: "Invalid content type filter" }, 400, origin);
+        if (query !== null && (query.length < 1 || query.length > 120)) return response({ error: "Search query must contain 1 to 120 characters" }, 400, origin);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50 || !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+          return response({ error: "Invalid pagination values" }, 400, origin);
+        }
+        const rows = await env.DB.prepare(`
+          SELECT c.id, c.content_type, c.title, c.title_hi, c.slug, c.summary, c.summary_hi,
+                 c.official_source_url, c.announcement_date, c.first_published_at,
+                 c.last_updated_at, c.next_review_at, c.status, c.risk_level,
+                 c.created_at, c.updated_at,
+                 u.name_en AS department_name_en, u.name_hi AS department_name_hi,
+                 u.level, u.state_code,
+                 (SELECT COUNT(*) FROM content_revisions r WHERE r.content_id = c.id) AS revision_count
+          FROM content_items c
+          JOIN government_units u ON u.id = c.unit_id
+          WHERE (? IS NULL OR c.status = ?)
+            AND (? IS NULL OR c.content_type = ?)
+            AND (? IS NULL OR instr(lower(c.title || ' ' || COALESCE(c.title_hi, '') || ' ' || COALESCE(c.summary, '') || ' ' || COALESCE(c.summary_hi, '')), lower(?)) > 0)
+          ORDER BY c.updated_at DESC
+          LIMIT ? OFFSET ?
+        `).bind(status, status, type, type, query, query, limit, offset).all();
+        return response({
+          items: rows.results,
+          pagination: { limit, offset, returned: rows.results.length },
+          filters: { status: status ?? "ALL", type: type ?? "ALL", query }
+        }, 200, origin);
+      } catch {
+        return response({ error: "Editorial records are unavailable" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/admin/summary") {
       const auth = await requireAdminPermission(request, env, "dashboard:read");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
