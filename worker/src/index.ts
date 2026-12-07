@@ -74,7 +74,7 @@ export default {
     if (request.method !== "GET" && request.method !== "POST" && request.method !== "PUT") {
       return response({ error: "Method not allowed" }, 405, origin);
     }
-    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources"].includes(url.pathname) && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}\/(review|publish)$/.test(url.pathname) && !/^\/api\/admin\/sources\/[A-Za-z0-9_-]{1,128}\/policy-review$/.test(url.pathname)) {
+    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources", "/api/admin/departments"].includes(url.pathname) && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}\/(review|publish)$/.test(url.pathname) && !/^\/api\/admin\/sources\/[A-Za-z0-9_-]{1,128}\/policy-review$/.test(url.pathname) && !/^\/api\/admin\/departments\/[A-Za-z0-9_-]{1,128}\/verify$/.test(url.pathname)) {
       return response({ error: "Method not allowed" }, 405, origin);
     }
     if (request.method === "PUT" && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}$/.test(url.pathname)) {
@@ -331,6 +331,143 @@ export default {
       } catch {
         return response({ error: "Source registry is unavailable" }, 503, origin);
       }
+    }
+
+    if (url.pathname === "/api/admin/departments" && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return response({ error: "Content-Type must be application/json" }, 415, origin);
+      const auth = await requireAdminPermission(request, env, "departments:manage");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 4096) return response({ error: "Department candidate payload is too large" }, 413, origin);
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 4096) { await reader.cancel(); return response({ error: "Department candidate payload is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+      } catch { return response({ error: "Department candidate payload could not be read" }, 400, origin); }
+      let input: Record<string, unknown>;
+      try {
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+      const allowed = new Set(["level", "state_code", "unit_type", "name_en", "name_hi", "official_url", "parent_id"]);
+      const unitTypes = ["ministry", "department", "independent_department", "directorate", "agency", "attached_office", "commission", "statutory_body", "autonomous_body", "board", "institution", "psu", "other"];
+      if (Object.keys(input).some(key => !allowed.has(key)) ||
+          !["central", "state"].includes(String(input.level)) ||
+          !unitTypes.includes(String(input.unit_type)) ||
+          typeof input.name_en !== "string" || input.name_en.trim().length < 2 || input.name_en.trim().length > 180 ||
+          (input.name_hi !== undefined && input.name_hi !== null && (typeof input.name_hi !== "string" || input.name_hi.trim().length > 180)) ||
+          typeof input.official_url !== "string" || input.official_url.length > 2048 ||
+          (input.parent_id !== undefined && input.parent_id !== null && (typeof input.parent_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(input.parent_id)))) {
+        return response({ error: "Department candidate fields are invalid" }, 400, origin);
+      }
+      const level = input.level as "central" | "state";
+      const stateCode = input.state_code === null || input.state_code === undefined || input.state_code === "" ? null : input.state_code;
+      if ((level === "central" && stateCode !== null) || (level === "state" && !["MP", "UP"].includes(String(stateCode)))) {
+        return response({ error: "Central units must not have a state code; state units must use MP or UP" }, 400, origin);
+      }
+      let officialUrl: URL;
+      try {
+        officialUrl = new URL(input.official_url);
+        const host = officialUrl.hostname.toLowerCase();
+        if (officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password || officialUrl.port ||
+            officialUrl.search || officialUrl.hash || !(host.endsWith(".gov.in") || host.endsWith(".nic.in"))) throw new Error("Invalid official government URL");
+      } catch { return response({ error: "Official website must use HTTPS on a .gov.in or .nic.in hostname without credentials or a custom port" }, 400, origin); }
+      const parentId = typeof input.parent_id === "string" ? input.parent_id : null;
+      if (parentId) {
+        const parent = await env.DB.prepare("SELECT id, level, state_code, is_active FROM government_units WHERE id=? LIMIT 1")
+          .bind(parentId).first<{ id: string; level: string; state_code: string | null; is_active: number }>();
+        if (!parent || parent.is_active !== 1 || parent.level !== level || parent.state_code !== stateCode) {
+          return response({ error: "Parent department must be active and in the same government region" }, 409, origin);
+        }
+      }
+      const duplicate = await env.DB.prepare("SELECT id FROM government_units WHERE lower(official_url)=lower(?) OR (lower(name_en)=lower(?) AND state_code IS ?) LIMIT 1")
+        .bind(officialUrl.toString(), input.name_en.trim(), stateCode).first();
+      if (duplicate) return response({ error: "A department with this official URL or name is already registered" }, 409, origin);
+      const id = crypto.randomUUID();
+      const auditId = crypto.randomUUID();
+      try {
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO government_units (id,level,state_code,unit_type,name_en,name_hi,parent_id,official_url,is_active,verification_status) VALUES (?,?,?,?,?,?,?,?,1,'pending')")
+            .bind(id, level, stateCode, input.unit_type, input.name_en.trim(), typeof input.name_hi === "string" && input.name_hi.trim() ? input.name_hi.trim() : null, parentId, officialUrl.toString()),
+          env.DB.prepare("INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) VALUES (?,?, 'department.candidate_created','government_unit',?,?)")
+            .bind(auditId, auth.admin.id, id, JSON.stringify({ status: "pending", reason_code: "awaiting_official_directory_verification" }))
+        ]);
+        return response({ department: { id, name_en: input.name_en.trim(), level, state_code: stateCode, verification_status: "pending" } }, 201, origin);
+      } catch { return response({ error: "Department candidate could not be saved" }, 409, origin); }
+    }
+
+    const departmentVerifyMatch = url.pathname.match(/^\/api\/admin\/departments\/([A-Za-z0-9_-]{1,128})\/verify$/);
+    if (departmentVerifyMatch && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return response({ error: "Content-Type must be application/json" }, 415, origin);
+      const auth = await requireAdminPermission(request, env, "departments:manage");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 4096) return response({ error: "Verification payload is too large" }, 413, origin);
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 4096) { await reader.cancel(); return response({ error: "Verification payload is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+      } catch { return response({ error: "Verification payload could not be read" }, 400, origin); }
+      let input: Record<string, unknown>;
+      try {
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+      if (Object.keys(input).some(key => !["evidence_url", "notes", "official_domain_confirmed"].includes(key)) ||
+          typeof input.evidence_url !== "string" || input.evidence_url.length > 2048 ||
+          typeof input.notes !== "string" || input.notes.trim().length < 20 || input.notes.trim().length > 1000 ||
+          input.official_domain_confirmed !== true) {
+        return response({ error: "Evidence URL, confirmation and 20–1000 character verification notes are required" }, 400, origin);
+      }
+      let evidence: URL;
+      try {
+        evidence = new URL(input.evidence_url);
+        const host = evidence.hostname.toLowerCase();
+        if (evidence.protocol !== "https:" || evidence.username || evidence.password || evidence.port ||
+            evidence.search || evidence.hash || !(host.endsWith(".gov.in") || host.endsWith(".nic.in"))) throw new Error("Invalid evidence URL");
+      } catch { return response({ error: "Evidence must be an HTTPS official government directory or department page on .gov.in or .nic.in" }, 400, origin); }
+      const verificationId = crypto.randomUUID();
+      const auditId = crypto.randomUUID();
+      try {
+        const results = await env.DB.batch([
+          env.DB.prepare("INSERT INTO government_unit_verifications (id,unit_id,verifier_id,evidence_url,verification_notes) SELECT ?, id, ?, ?, ? FROM government_units WHERE id=? AND is_active=1 AND verification_status IN ('pending','needs_review')")
+            .bind(verificationId, auth.admin.id, evidence.toString(), input.notes.trim(), departmentVerifyMatch[1]),
+          env.DB.prepare("UPDATE government_units SET verification_status='verified', updated_at=CURRENT_TIMESTAMP WHERE id=? AND is_active=1 AND verification_status IN ('pending','needs_review') AND EXISTS (SELECT 1 FROM government_unit_verifications v WHERE v.id=? AND v.unit_id=government_units.id AND v.verifier_id=?)")
+            .bind(departmentVerifyMatch[1], verificationId, auth.admin.id),
+          env.DB.prepare("INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) SELECT ?, ?, 'department.verified','government_unit',?,? WHERE EXISTS (SELECT 1 FROM government_unit_verifications v WHERE v.id=? AND v.unit_id=?)")
+            .bind(auditId, auth.admin.id, departmentVerifyMatch[1], JSON.stringify({ status: "verified", reason_code: "official_directory_checked" }), verificationId, departmentVerifyMatch[1])
+        ]);
+        if ((results[0]?.meta.changes ?? 0) !== 1 || (results[1]?.meta.changes ?? 0) !== 1) {
+          return response({ error: "Department is not pending verification or the evidence could not be recorded" }, 409, origin);
+        }
+        return response({ id: verificationId, verification_status: "verified" }, 200, origin);
+      } catch { return response({ error: "Department verification could not be recorded" }, 503, origin); }
     }
 
     if (url.pathname === "/api/admin/departments") {
