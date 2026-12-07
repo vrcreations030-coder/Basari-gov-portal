@@ -272,7 +272,7 @@ export default {
         const results = await env.DB.batch([
           env.DB.prepare("INSERT INTO content_revisions (id,content_id,revision_number,change_summary,snapshot_json) SELECT ?,id,?,?,? FROM content_items WHERE id=? AND status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=?)=?")
             .bind(crypto.randomUUID(), revision, "Draft edited: " + changed.join(", "), snapshot, editMatch[1], editMatch[1], input.expected_revision),
-          env.DB.prepare("UPDATE content_items SET title=?,title_hi=?,slug=?,summary=?,summary_hi=?,official_source_url=?,announcement_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=id)=?")
+          env.DB.prepare("UPDATE content_items AS c SET title=?,title_hi=?,slug=?,summary=?,summary_hi=?,official_source_url=?,announcement_date=?,updated_at=CURRENT_TIMESTAMP WHERE c.id=? AND c.status='drafted' AND (SELECT COALESCE(MAX(revision_number),0) FROM content_revisions WHERE content_id=c.id)=?")
             .bind(next.title, next.title_hi, next.slug, next.summary, next.summary_hi, next.official_source_url, next.announcement_date, editMatch[1], revision),
           env.DB.prepare("INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) SELECT ?,?,'content.draft_edited','content_item',?,? WHERE EXISTS (SELECT 1 FROM content_revisions WHERE content_id=? AND revision_number=?)")
             .bind(crypto.randomUUID(), auth.admin.id, editMatch[1], JSON.stringify({ status: "drafted", revision_number: revision, fields_changed: changed }), editMatch[1], revision)
@@ -418,9 +418,9 @@ export default {
           `).bind(id, source.unit_id, sourceId, type, title, slug, summary, titleHi, summaryHi,
             articleBody, detailsJson, officialUrl.toString(), announcementDate),
           env.DB.prepare(`
-            INSERT INTO content_revisions (id, content_id, revision_number, change_summary)
-            VALUES (?, ?, 1, 'Initial draft created')
-          `).bind(revisionId, id),
+            INSERT INTO content_revisions (id, content_id, revision_number, change_summary, snapshot_json)
+            VALUES (?, ?, 1, 'Initial draft created', ?)
+          `).bind(revisionId, id, JSON.stringify({ title, title_hi: titleHi, slug, summary, summary_hi: summaryHi, official_source_url: officialUrl.toString(), announcement_date: announcementDate })),
           env.DB.prepare(`
             INSERT INTO audit_events (id, actor_id, action, entity_type, entity_id, metadata_json)
             VALUES (?, ?, 'content.draft_created', 'content_item', ?, ?)
