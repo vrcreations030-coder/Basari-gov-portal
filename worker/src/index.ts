@@ -156,6 +156,43 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/admin/audit") {
+      const auth = await requireAdminPermission(request, env, "audit:read");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      try {
+        const action = url.searchParams.get("action")?.trim() ?? null;
+        const entityType = url.searchParams.get("entity_type")?.trim() ?? null;
+        const rawLimit = url.searchParams.get("limit") ?? "25";
+        const rawOffset = url.searchParams.get("offset") ?? "0";
+        const limit = Number(rawLimit);
+        const offset = Number(rawOffset);
+        if (action !== null && (action.length < 1 || action.length > 80)) return response({ error: "Invalid action filter" }, 400, origin);
+        if (entityType !== null && (entityType.length < 1 || entityType.length > 60)) return response({ error: "Invalid entity type filter" }, 400, origin);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50 || !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+          return response({ error: "Invalid pagination values" }, 400, origin);
+        }
+        const rows = await env.DB.prepare(`
+          SELECT e.id, e.action, e.entity_type, e.entity_id, e.metadata_json, e.created_at,
+                 a.email AS actor_email, a.display_name AS actor_display_name
+          FROM audit_events e
+          LEFT JOIN admin_members a ON a.id = e.actor_id
+          WHERE (? IS NULL OR e.action = ?)
+            AND (? IS NULL OR e.entity_type = ?)
+          ORDER BY e.created_at DESC, e.id DESC
+          LIMIT ? OFFSET ?
+        `).bind(action, action, entityType, entityType, limit + 1, offset).all();
+        const allEvents = rows.results ?? [];
+        const events = allEvents.slice(0, limit);
+        return response({
+          events,
+          pagination: { limit, offset, returned: events.length, has_more: allEvents.length > limit },
+          filters: { action: action ?? "ALL", entity_type: entityType ?? "ALL" }
+        }, 200, origin);
+      } catch {
+        return response({ error: "Audit trail is unavailable" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/admin/summary") {
       const auth = await requireAdminPermission(request, env, "dashboard:read");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
