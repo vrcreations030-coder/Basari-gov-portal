@@ -49,7 +49,8 @@ export async function authenticateAdmin(request: Request, env: AdminAuthEnv): Pr
     const verified = await jwtVerify(token, jwks, {
       issuer,
       audience: env.CF_ACCESS_AUD,
-      algorithms: ["RS256"]
+      algorithms: ["RS256"],
+      requiredClaims: ["exp", "iat", "sub", "email"]
     });
     payload = verified.payload;
   } catch {
