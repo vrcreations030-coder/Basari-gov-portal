@@ -59,6 +59,9 @@ npx wrangler d1 create basari-gov-portal
 - [ ] Confirm there are no invented live metrics or unverified scheme/job records.
 - [ ] Open `/sitemap.xml` after deployment and submit it to Search Console/Bing Webmaster for stable public routes.
 - [ ] Open `/api/v1/sitemap.xml` on the API origin (or same-host `/api/v1/sitemap.xml`) and submit it separately; it lists published article URLs and refreshes from D1. It requires `PUBLIC_SITE_URL` and a working D1 database.
+- [ ] Complete and legally review the privacy policy before collecting personal data or enabling alerts, OTP, accounts or analytics.
+- [ ] Publish editorial standards, AI disclosure, correction handling, retention/deletion and third-party processor disclosures.
+- [ ] Connect a persistent corrections/contact inbox and test its response workflow; the current public Contact page is informational only.
 - [ ] Review disclaimer, privacy, contact and corrections process.
 - [ ] Verify Cloudflare WAF, rate limits, backup/export and restore process.
 - [ ] Add Search Console/Bing Webmaster verification after domain control is established.
