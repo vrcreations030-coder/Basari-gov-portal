@@ -7,6 +7,7 @@ import SystemHealthPanel from "./admin/SystemHealthPanel";
 import CitizenDirectoryPanel from "./admin/CitizenDirectoryPanel";
 import LegalReadinessPanel from "./admin/LegalReadinessPanel";
 import CampaignPreviewPanel from "./admin/CampaignPreviewPanel";
+import MediaReadinessPanel from "./admin/MediaReadinessPanel";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -24,7 +25,7 @@ const modules:Module[] = [
  {id:"research",label:"AI Research Lab",group:"INTELLIGENCE",description:"Register official source candidates and record terms / robots policy reviews; automated fetching remains disabled.",icon:Bot,state:"Source registry built · scanner disabled"},
  {id:"content",label:"Content command",group:"INTELLIGENCE",description:"Source-gated drafts, independent review, revision history and guarded publication.",icon:FileText,state:"Governed workflow"},
  {id:"campaigns",label:"Homepage & campaigns",group:"INTELLIGENCE",description:"Preview verified published stories for potential homepage promotion.",icon:Megaphone,state:"Published-content preview built · scheduling pending"},
- {id:"media",label:"Media studio",group:"INTELLIGENCE",description:"Thumbnails, infographics, image assets and media approvals.",icon:Image,state:"Planned"},
+ {id:"media",label:"Media studio",group:"INTELLIGENCE",description:"Asset rights, source attribution and safe media publishing requirements.",icon:Image,state:"Rights readiness built · asset storage pending"},
  {id:"departments",label:"Department control",group:"PORTAL CONTROL",description:"Central, MP and UP department registry and source health.",icon:Building2,state:"Registry setup"},
  {id:"citizen",label:"Citizen services",group:"PORTAL CONTROL",description:"Tools, official apps, helplines and service directory.",icon:LifeBuoy,state:"Directory setup"},
  {id:"broadcast",label:"Alerts & broadcast",group:"PORTAL CONTROL",description:"Opt-in governance, protected delivery queue and provider readiness.",icon:MessageSquare,state:"Queue monitor built"},
@@ -141,6 +142,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  if(module.id==="citizen") return <CitizenDirectoryPanel/>;
  if(module.id==="legal") return <LegalReadinessPanel/>;
  if(module.id==="campaigns") return <CampaignPreviewPanel/>;
+ if(module.id==="media") return <MediaReadinessPanel/>;
  if(module.id==="content") return <ContentPanel/>;
  if(module.id==="broadcast") return <NotificationPanel/>;
  if(module.id==="seo") return <SeoPanel/>;
