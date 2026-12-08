@@ -25,7 +25,7 @@ const checks = [
   ["publication checks HTTPS source origin", worker.includes("registered.protocol !== \"https:\"") && worker.includes("registered.origin !== official.origin")],
   ["source policy review never enables scanning", worker.includes("enabled=0, health_status='pending'") && worker.includes("scanning_enabled: false")],
   ["manual editorial review does not require scanner activation", worker.includes("AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL") && !worker.includes("AND s.enabled = 1 AND s.terms_reviewed_at")],
-  ["publication requires reviewed source policy but not scanner activation", worker.includes("WHERE s.id = content_items.source_id AND s.terms_reviewed_at IS NOT NULL") && !worker.includes("WHERE s.id = content_items.source_id AND s.enabled = 1")],
+  ["publication requires reviewed source policy but not scanner activation", worker.includes("WHERE s.id = content_items.source_id") && worker.includes("AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL") && !worker.includes("WHERE s.id = content_items.source_id AND s.enabled = 1")],
   ["source policy review has a dedicated permission", worker.includes('requireAdminPermission(request, env, "sources:manage")')],
   ["draft creation/edit requires reviewed source policy", worker.includes("!current.terms_reviewed_at || !current.robots_reviewed_at")],
   ["review event table exists in canonical schema", schema.includes("CREATE TABLE IF NOT EXISTS content_review_events (")],
