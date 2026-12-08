@@ -4,7 +4,7 @@ import { apiUrl, safeExternalUrl } from "../api";
 
 type RevisionRecord = { id: string; revision_number: number; change_summary: string | null; created_at: string };
 type RevisionPanelState = { open: boolean; status: "loading" | "ready" | "error"; revisions: RevisionRecord[]; message: string };
-type DraftSource = { id: string; source_name: string; source_url: string; enabled: number; terms_reviewed_at: string | null; robots_reviewed_at: string | null; department_name: string };
+type DraftSource = { id: string; source_name: string; source_url: string; enabled: number; terms_reviewed_at: string | null; robots_reviewed_at: string | null; policy_access_allowed: number | null; department_active: number; department_verification_status: string; department_name: string };
 
 type EditorialItem = {
   id: string;
@@ -60,7 +60,7 @@ export default function ContentPanel() {
   const [nextReviewDates, setNextReviewDates] = useState<Record<string, string>>({});
   const [workflowBusy, setWorkflowBusy] = useState<string | null>(null);
   const [draft, setDraft] = useState({ source_id: "", content_type: "scheme", title: "", title_hi: "", slug: "", summary: "", article_body: "", details_json: "", official_source_url: "", announcement_date: "" });
-  const eligibleSources = sources.filter(source => source.terms_reviewed_at && source.robots_reviewed_at);
+  const eligibleSources = sources.filter(source => source.terms_reviewed_at && source.robots_reviewed_at && source.policy_access_allowed === 1 && source.department_active === 1 && source.department_verification_status === "verified");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -250,7 +250,7 @@ export default function ContentPanel() {
       <div className="cc-editorial-head-actions"><button type="button" onClick={() => setDraftOpen(value => !value)} disabled={eligibleSources.length === 0}><Plus size={14}/> Create draft</button><button type="button" onClick={() => setRefresh(value => value + 1)} disabled={state === "loading"}><RefreshCw size={14}/> Refresh</button></div>
     </div>
     {draftMessage && <p className="cc-draft-message" role="status">{draftMessage}</p>}
-    {editMessage && <p className="cc-draft-message" role="status">{editMessage}</p>}\n    {eligibleSources.length === 0 && <p className="cc-draft-hint">No source has both terms and robots policies recorded as reviewed. Add a candidate, record a manual policy review, then draft manually; automated scanning remains disabled.</p>}
+    {editMessage && <p className="cc-draft-message" role="status">{editMessage}</p>}\n    {eligibleSources.length === 0 && <p className="cc-draft-hint">No source has an allowed terms/access decision, recorded policy review and verified active department. Review the source policy and department evidence before drafting; automated scanning remains disabled.</p>}
     {draftOpen && <form className="cc-draft-form" onSubmit={createDraft}>
       <div className="cc-draft-form-head"><strong>New unpublished draft</strong><span>All drafts start as high-risk and require independent review.</span></div>
       <label>Policy-reviewed official source (scanner disabled)<select required value={draft.source_id} onChange={event => {
