@@ -432,3 +432,38 @@
 .cc-legal-warning b { color:#e8cf9f; }
 @media(max-width:850px) { .cc-legal-links { grid-template-columns:1fr; } }
 @media(max-width:600px) { .cc-legal-panel { padding:13px; } .cc-legal-section-title { flex-wrap:wrap; } .cc-legal-section-title span { width:100%; margin-left:26px; } }
+
+
+/* Published content campaign preview */
+.cc-campaign-panel { display:grid; gap:14px; padding:18px; border:1px solid rgba(135,164,208,.15); border-radius:15px; background:rgba(10,18,32,.72); }
+.cc-campaign-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.cc-campaign-head > div { min-width:0; }
+.cc-campaign-head > div > span { color:#73d9e5; font-size:9px; font-weight:800; letter-spacing:1.4px; }
+.cc-campaign-head h2 { margin:7px 0 5px; color:#e7effd; font-size:19px; }
+.cc-campaign-head p { max-width:740px; margin:0; color:#91a5c0; font-size:11px; line-height:1.65; }
+.cc-campaign-head > svg { flex:0 0 auto; color:#73d9c0; }
+.cc-campaign-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:11px; border:1px solid rgba(135,164,208,.13); border-radius:10px; background:rgba(16,27,45,.48); }
+.cc-campaign-toolbar label { display:flex; align-items:center; gap:8px; color:#aabbd1; font-size:11px; }
+.cc-campaign-toolbar select { padding:7px 28px 7px 9px; border:1px solid rgba(135,164,208,.2); border-radius:8px; color:#dce8f7; background:#101c30; font:inherit; }
+.cc-campaign-toolbar button { display:flex; align-items:center; gap:7px; padding:8px 10px; border:1px solid rgba(115,217,229,.25); border-radius:8px; color:#8ce5ed; background:rgba(49,148,170,.1); font-size:10px; cursor:pointer; }
+.cc-campaign-toolbar button:disabled { opacity:.5; cursor:wait; }
+.cc-campaign-toolbar > span { margin-left:auto; color:#91a5c0; font-size:10px; }
+.cc-campaign-layout { display:grid; grid-template-columns:minmax(220px,.9fr) minmax(0,1.1fr); gap:12px; }
+.cc-campaign-list { display:grid; align-content:start; gap:7px; min-width:0; }
+.cc-campaign-list > b { margin-bottom:3px; color:#cbd8e9; font-size:11px; }
+.cc-campaign-list > button { display:grid; gap:5px; width:100%; padding:10px; text-align:left; border:1px solid rgba(135,164,208,.13); border-radius:9px; color:inherit; background:rgba(16,27,45,.45); cursor:pointer; }
+.cc-campaign-list > button.active { border-color:rgba(115,217,229,.55); background:rgba(49,148,170,.1); }
+.cc-campaign-list > button > span,.cc-campaign-type { color:#73d9e5; font-size:8px; font-weight:800; letter-spacing:1px; }
+.cc-campaign-list > button strong { color:#e4edf9; font-size:11px; line-height:1.45; }
+.cc-campaign-list > button small { color:#91a5c0; font-size:9px; }
+.cc-campaign-preview { display:grid; align-content:start; gap:10px; min-height:210px; padding:16px; border:1px solid rgba(135,164,208,.16); border-radius:12px; background:linear-gradient(145deg,rgba(24,48,70,.68),rgba(16,23,43,.8)); }
+.cc-campaign-preview-label { display:flex; align-items:center; gap:7px; color:#8ce5ed; font-size:9px; font-weight:800; letter-spacing:1px; }
+.cc-campaign-preview h3 { margin:0; color:#f0f5fd; font-size:19px; line-height:1.35; }
+.cc-campaign-preview p { margin:0; color:#aebed2; font-size:11px; line-height:1.65; }
+.cc-campaign-preview > small { color:#91a5c0; font-size:9px; }
+.cc-campaign-preview > a { display:flex; align-items:center; gap:7px; width:max-content; margin-top:5px; color:#80dce8; font-size:10px; text-decoration:none; }
+.cc-campaign-empty { display:flex; align-items:center; gap:9px; padding:18px; border:1px dashed rgba(135,164,208,.2); border-radius:10px; color:#9db0c8; font-size:11px; line-height:1.6; }
+.cc-campaign-warning { display:flex; align-items:flex-start; gap:9px; padding:11px 12px; border:1px solid rgba(207,164,86,.2); border-radius:10px; color:#c6b58f; background:rgba(150,111,43,.07); font-size:10px; line-height:1.6; }
+.cc-campaign-warning svg { flex:0 0 auto; margin-top:1px; }
+@media(max-width:760px) { .cc-campaign-layout { grid-template-columns:1fr; } }
+@media(max-width:600px) { .cc-campaign-panel { padding:13px; } .cc-campaign-toolbar > span { width:100%; margin-left:0; } }
