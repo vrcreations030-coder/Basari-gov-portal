@@ -24,6 +24,13 @@ assert.equal((publicSite.match(/<small>DATA PENDING<\/small>/g) ?? []).length, 2
 assert.ok(apiHelpers.includes('if (url.protocol !== "https:") return null;'), "external API destinations must require HTTPS");
 assert.ok(adminUi.includes('aria-controls="cc-sidebar-navigation"') && adminUi.includes('id="cc-sidebar-navigation"'), "admin mobile navigation toggle must identify its controlled navigation");
 assert.ok(adminUi.includes('role="dialog" aria-modal="true"'), "admin command search must expose modal dialog semantics");
+assert.ok(publicSite.includes('This page is not a substitute for a complete legal privacy policy.'), "privacy route must disclose that the initial notice is not a complete legal policy");
+assert.ok(publicSite.includes('Your region selection and reading text-size preference are stored in your browser local storage.'), "privacy notice must disclose browser-local preferences");
+assert.ok(publicSite.includes('User accounts, WhatsApp/SMS subscriptions and payment features are not currently active'), "privacy notice must not imply inactive account or alert features are live");
+assert.ok(publicSite.includes('Check service and state availability on the official source before calling.'), "helpline directory must warn users to verify current availability");
+assert.ok(publicSite.includes('Availability and coverage may vary by state; confirm current details with the official source.'), "helpline directory must disclose state-dependent availability");
+assert.ok(publicSite.includes('item.desc + " " + item.descEn'), "citizen-service search must match both Hindi and English descriptions");
+assert.ok(publicSite.includes('language === "hi" ? s.desc : s.descEn'), "citizen-service cards must localize descriptions");
 console.log("UI checks passed: 14 unique HTTPS routes, public/admin accessible search and navigation, modal semantics and HTTPS-only external destinations.");
 
 const hostingHeaders = await readFile(new URL("../public/_headers", import.meta.url), "utf8");
