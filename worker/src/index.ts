@@ -1053,7 +1053,7 @@ export default {
         const [units, posts, sources] = await Promise.all([
           env.DB.prepare("SELECT level, state_code, COUNT(*) AS total FROM government_units WHERE is_active = 1 AND verification_status = 'verified' GROUP BY level, state_code").all(),
           env.DB.prepare("SELECT status, COUNT(*) AS total FROM content_items GROUP BY status").all(),
-          env.DB.prepare("SELECT health_status, COUNT(*) AS total FROM source_registry GROUP BY health_status").all()
+          env.DB.prepare("SELECT health_status, COUNT(*) AS total FROM source_registry WHERE enabled = 1 GROUP BY health_status").all()
         ]);
         return response({ status: "connected", departments: units.results, posts: posts.results, sources: sources.results }, 200, origin);
       } catch {
