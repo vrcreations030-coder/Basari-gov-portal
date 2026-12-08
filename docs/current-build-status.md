@@ -33,6 +33,7 @@ This document separates committed application code from account setup, live data
 - Search result cards now respect the selected Hindi/English language for both title and summary, matching the bilingual public listing pages.
 - Public department-directory links, published-record department fallbacks and official-source labels now use the selected Hindi/English language consistently.
 - Admin homepage campaign previews use the same timezone-safe India date formatting for announcement dates, with invalid/missing values shown as unavailable rather than raw timestamps.
+- Protected notification queue timestamps now use an India-time formatter; date-only values are parsed in UTC and invalid or missing timestamps show an explicit unavailable label.
 - Manual draft creation and NVIDIA AI assistance now require an explicit latest source-policy `access_allowed = true` decision in addition to reviewed terms/robots records and an active verified department. The editorial source picker hides sources without that access approval; policy-denied sources cannot be used for draft generation.
 
 ## Database migrations
