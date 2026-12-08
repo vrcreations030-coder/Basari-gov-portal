@@ -84,6 +84,12 @@ const checks = [
   ["public content detail query is parameterized", worker.includes("WHERE c.slug = ? AND c.status = 'published'") && worker.includes('.bind(slug).first()')],
   ["scheduled source monitor remains a no-op until SSRF controls ship", worker.includes("async scheduled(") && worker.includes("Scanner activation is intentionally blocked") && !worker.slice(worker.indexOf("async scheduled(")).includes("fetch(")],
   ["source candidate records are always disabled and tied to exact verified department hostname", worker.includes("VALUES (?,?,?,?,?,?, 'pending',0,NULL,NULL)") && worker.includes("departmentUrl.hostname.toLowerCase() !== sourceUrl.hostname.toLowerCase()")],
+  ["source candidate URLs reject credentials and custom ports", worker.includes('sourceUrl.username || sourceUrl.password || sourceUrl.port')],
+  ["source candidate URLs reject localhost and local domains", worker.includes('sourceUrl.hostname === "localhost"') && worker.includes('sourceUrl.hostname.endsWith(".local")')],
+  ["source candidate hostnames enforce DNS-label syntax and length", worker.includes("sourceUrl.hostname.length > 253") && worker.includes("sourceUrl.hostname.split(\".\").some(label => !/^[a-z0-9]")],
+  ["source candidates are bound to the exact verified department hostname", worker.includes("departmentUrl.hostname.toLowerCase() !== sourceUrl.hostname.toLowerCase()")],
+  ["source candidate payloads have streamed byte limits", worker.includes("total > 8192") && worker.includes("Source candidate payload is too large")],
+  ["policy-review payloads have streamed byte limits", worker.includes("total > 4096") && worker.includes("Policy review payload is too large")],
   ["no scheduled source scanning trigger is configured", !/^\[\[triggers\.crons\]\]/m.test(await readFile(new URL("../wrangler.toml", import.meta.url), "utf8"))],
 
 ];
