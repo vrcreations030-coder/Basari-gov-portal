@@ -30,6 +30,13 @@ const checks = [
   ["policy review records the reviewer identity and evidence", worker.includes("reviewer_id,terms_url,robots_url,access_allowed,robots_allows_automation,review_notes")],
   ["policy review blocks unapproved terms or robots decisions", worker.includes("const permitted = input.access_allowed === true && input.robots_allows_automation === true")],
   ["source policy review rejects enabled sources from candidate onboarding", worker.includes("if (source.enabled === 1) return response")],
+  ["department candidate official URLs are restricted to government domains", worker.includes('!(host.endsWith(".gov.in") || host.endsWith(".nic.in"))')],
+  ["department verification evidence is restricted to government domains", worker.includes('!(host.endsWith(".gov.in") || host.endsWith(".nic.in"))') && worker.includes("official_domain_confirmed !== true")],
+  ["department candidate creation requires a dedicated permission", worker.includes('requireAdminPermission(request, env, "departments:manage")')],
+  ["department verification requires a dedicated permission", worker.includes('requireAdminPermission(request, env, "departments:manage")') && worker.includes("government_unit_verifications")],
+  ["department candidate creation is same-origin and bounded", worker.includes('if (origin !== env.ALLOWED_ORIGIN)') && worker.includes("Department candidate payload is too large")],
+  ["department verification records an audit event", worker.includes("'department.verified','government_unit'")],
+
 ];
 
 const failures = checks.filter(([, ok]) => !ok);
