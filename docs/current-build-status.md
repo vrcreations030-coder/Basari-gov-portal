@@ -40,7 +40,7 @@ The ordered D1 migration set currently runs from `0001_initial.sql` through `000
 - No source scanner, scheduled source fetching, PDF extraction or automatic AI research is active. This is intentional until safe outbound networking, DNS/SSRF protections, redirect checks, MIME/size limits, per-host quotas and parser isolation are implemented and tested.
 - No source can be enabled from the admin UI; policy review is a human attestation and does not automatically fetch or validate remote terms/robots content.
 - No WhatsApp/Telegram/social delivery provider is connected. Queue monitor is read-only; OTP, consent, STOP handling, templates and webhooks are not active.
-- NVIDIA editorial-assist code is committed but not activated: the Worker secret `NVIDIA_API_KEY` must be added by the owner, the admin UI still needs a user-facing form, and live provider calls have not been tested. No weather/AQI, gold/silver feeds, Search Console/Bing account, advertising network or affiliate partner is connected.
+- NVIDIA editorial-assist code is committed but not activated: the Worker secret `NVIDIA_API_KEY` must be added by the owner, the protected AI Research Lab form is now implemented, but the Worker secret must be configured and live provider calls have not been tested. No weather/AQI, gold/silver feeds, Search Console/Bing account, advertising network or affiliate partner is connected.
 - No admin-member management UI exists. The first owner account and any additional reviewer/publisher identities must be provisioned through a controlled D1 process after Access is configured.
 
 ## Production gates
