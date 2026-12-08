@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises";
 
-const [worker, authz, schema, adminAuth, aiAssist] = await Promise.all([
+const [worker, authz, schema, adminAuth, aiAssist, sourcePlan] = await Promise.all([
   readFile(new URL("../src/index.ts", import.meta.url), "utf8"),
   readFile(new URL("../src/authz.ts", import.meta.url), "utf8"),
   readFile(new URL("../schema.sql", import.meta.url), "utf8"),
   readFile(new URL("../src/admin-auth.ts", import.meta.url), "utf8"),
-  readFile(new URL("../src/ai-assist.ts", import.meta.url), "utf8")
+  readFile(new URL("../src/ai-assist.ts", import.meta.url), "utf8"),
+  readFile(new URL("../../docs/source-registry-plan.md", import.meta.url), "utf8")
 ]);
 
 const editorBlock = authz.match(/editor:\s*\[([\s\S]*?)\n  \],/);
@@ -84,6 +85,11 @@ const checks = [
   ["public content detail query is parameterized", worker.includes("WHERE c.slug = ? AND c.status = 'published'") && worker.includes('.bind(slug).first()')],
   ["scheduled source monitor remains a no-op until SSRF controls ship", worker.includes("async scheduled(") && worker.includes("Scanner activation is intentionally blocked") && !worker.slice(worker.indexOf("async scheduled(")).includes("fetch(")],
   ["source candidate records are always disabled and tied to exact verified department hostname", worker.includes("VALUES (?,?,?,?,?,?, 'pending',0,NULL,NULL)") && worker.includes("departmentUrl.hostname.toLowerCase() !== sourceUrl.hostname.toLowerCase()")],
+  ["source operations guide documents auditable department/source evidence", sourcePlan.includes("Evidence record and editorial safeguards") && sourcePlan.includes("reviewer identity") && sourcePlan.includes("review timestamp")],
+  ["source operations guide distinguishes manual review from crawler permission", sourcePlan.includes("does not enable the source, schedule a fetch, or authorize a crawler")],
+  ["high-impact citizen facts require human review and issuing-authority corroboration", sourcePlan.includes("high-impact facts requiring a human reviewer") && sourcePlan.includes("issuing authority's notice")],
+  ["application destinations are independently verified", sourcePlan.includes("verify the actual application/registration destination independently")],
+  ["changed notices retain revision history and avoid duplicate posts", sourcePlan.includes("Preserve a revision trail") && sourcePlan.includes("instead of creating a duplicate post")],
   ["source candidate URLs reject credentials and custom ports", worker.includes('sourceUrl.username || sourceUrl.password || sourceUrl.port')],
   ["source candidate URLs reject localhost and local domains", worker.includes('sourceUrl.hostname === "localhost"') && worker.includes('sourceUrl.hostname.endsWith(".local")')],
   ["source candidate hostnames enforce DNS-label syntax and length", worker.includes("sourceUrl.hostname.length > 253") && worker.includes("sourceUrl.hostname.split(\".\").some(label => !/^[a-z0-9]")],
