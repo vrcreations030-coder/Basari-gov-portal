@@ -57,7 +57,7 @@ npx wrangler d1 create basari-gov-portal
 - [ ] Open `view-source:` for each of the 14 prerendered public routes and confirm route-specific title, description and visible main heading are present before JavaScript runs.
 - [ ] Confirm dynamic article detail pages render correctly after the published-content API responds; article-specific static prerendering is not part of the 14-route build.
 - [ ] Confirm there are no invented live metrics or unverified scheme/job records.
-- [ ] Open `/sitemap.xml` after deployment and submit it to Search Console/Bing Webmaster for stable public routes.
+- [ ] Open `/sitemap.xml` after deployment; use Admin → SEO to confirm the response contains an XML URL-set (not just HTTP 200), then submit it to Search Console/Bing Webmaster for stable public routes.
 - [ ] Open `/api/v1/sitemap.xml` on the API origin (or same-host `/api/v1/sitemap.xml`) and submit it separately; it lists published article URLs and refreshes from D1. It requires `PUBLIC_SITE_URL` and a working D1 database.
 - [ ] Complete and legally review the privacy policy before collecting personal data or enabling alerts, OTP, accounts or analytics.
 - [ ] Publish editorial standards, AI disclosure, correction handling, retention/deletion and third-party processor disclosures.
