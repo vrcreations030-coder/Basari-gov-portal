@@ -1,12 +1,13 @@
 import { readFile } from "node:fs/promises";
 
-const [worker, authz, schema, adminAuth, aiAssist, sourcePlan] = await Promise.all([
+const [worker, authz, schema, adminAuth, aiAssist, sourcePlan, registryPanel] = await Promise.all([
   readFile(new URL("../src/index.ts", import.meta.url), "utf8"),
   readFile(new URL("../src/authz.ts", import.meta.url), "utf8"),
   readFile(new URL("../schema.sql", import.meta.url), "utf8"),
   readFile(new URL("../src/admin-auth.ts", import.meta.url), "utf8"),
   readFile(new URL("../src/ai-assist.ts", import.meta.url), "utf8"),
-  readFile(new URL("../../docs/source-registry-plan.md", import.meta.url), "utf8")
+  readFile(new URL("../../docs/source-registry-plan.md", import.meta.url), "utf8"),
+  readFile(new URL("../../src/admin/RegistryPanel.tsx", import.meta.url), "utf8")
 ]);
 
 const editorBlock = authz.match(/editor:\s*\[([\s\S]*?)\n  \],/);
@@ -16,6 +17,8 @@ const reviewerBlock = roleBlock("reviewer");
 const socialBlock = roleBlock("social_manager");
 const adsBlock = roleBlock("ads_manager");
 const checks = [
+  ["department pending filter excludes needs_review records", registryPanel.includes('statusFilter === "pending" ? department.verification_status === "pending"')],
+  ["department inactive filter includes inactive verification status", registryPanel.includes('statusFilter === "inactive" ? department.is_active !== 1 || department.verification_status === "inactive"')],
   ["NVIDIA source picker exposes and filters verified active departments", worker.includes("u.is_active AS department_active") && worker.includes("u.verification_status AS department_verification_status")],
   ["NVIDIA assist endpoint is protected by content-draft permission", worker.includes('url.pathname === "/api/admin/ai/assist"') && worker.includes('requireAdminPermission(request, env, "content:draft")')],
   ["NVIDIA assist is same-origin and bounded", worker.includes('A same-origin request is required') && worker.includes("AI assist payload is too large")],
