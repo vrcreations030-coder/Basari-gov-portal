@@ -641,15 +641,16 @@ export default {
       try {
         const source = await env.DB.prepare(`
           SELECT s.source_url, s.terms_reviewed_at, s.robots_reviewed_at,
+                 (SELECT p.access_allowed FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_access_allowed,
                  u.is_active, u.verification_status
           FROM source_registry s
           JOIN government_units u ON u.id = s.unit_id
           WHERE s.id = ? LIMIT 1
         `).bind(sourceId).first<{
           source_url: string; terms_reviewed_at: string | null; robots_reviewed_at: string | null;
-          is_active: number; verification_status: string;
+          policy_access_allowed: number | null; is_active: number; verification_status: string;
         }>();
-        if (!source || !source.terms_reviewed_at || !source.robots_reviewed_at ||
+        if (!source || !source.terms_reviewed_at || !source.robots_reviewed_at || source.policy_access_allowed !== 1 ||
             source.is_active !== 1 || source.verification_status !== "verified") {
           return response({ error: "AI assistance requires a policy-reviewed source and verified active department" }, 409, origin);
         }
@@ -791,6 +792,7 @@ export default {
       try {
         const source = await env.DB.prepare(`
           SELECT s.unit_id, s.source_url, s.enabled, s.terms_reviewed_at, s.robots_reviewed_at,
+                 (SELECT p.access_allowed FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_access_allowed,
                  u.is_active, u.verification_status
           FROM source_registry s
           JOIN government_units u ON u.id = s.unit_id
@@ -798,9 +800,9 @@ export default {
           LIMIT 1
         `).bind(sourceId).first<{
           unit_id: string; source_url: string; enabled: number; terms_reviewed_at: string | null;
-          robots_reviewed_at: string | null; is_active: number; verification_status: string;
+          robots_reviewed_at: string | null; policy_access_allowed: number | null; is_active: number; verification_status: string;
         }>();
-        if (!source || !source.terms_reviewed_at || !source.robots_reviewed_at ||
+        if (!source || !source.terms_reviewed_at || !source.robots_reviewed_at || source.policy_access_allowed !== 1 ||
             source.is_active !== 1 || source.verification_status !== "verified") {
           return response({ error: "Drafts require recorded terms and robots reviews and a verified active department; source scanning may remain disabled" }, 409, origin);
         }
