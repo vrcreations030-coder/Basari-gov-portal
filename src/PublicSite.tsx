@@ -310,7 +310,7 @@ export default function PublicSite() {
       </section> : routePath === "/" ? <>
       <section className="public-hero">
         <div className="hero-copy"><div className="hero-kicker"><span/> {t.strap}</div><h1>{t.title}<br/><em>{t.titleAccent}</em></h1><p>{t.intro}</p>
-          <div className="public-search"><Search size={20}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==="Enter"&&search()} placeholder={t.search}/><button onClick={search}>{t.searchBtn}<ArrowRight size={16}/></button></div>
+          <div className="public-search"><Search size={20} aria-hidden="true"/><input aria-label={language === "hi" ? "सरकारी जानकारी खोजें" : "Search government information"} type="search" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==="Enter"&&search()} placeholder={t.search}/><button type="button" onClick={search}>{t.searchBtn}<ArrowRight size={16}/></button></div>
           <div className="region-pills"><span>{t.selected}:</span>{(["ALL","CENTRAL","MP","UP"] as Region[]).map(v=><button key={v} className={region===v?"selected":""} onClick={()=>chooseRegion(v)}>{v==="ALL"?t.allIndia:v==="CENTRAL"?t.central:v==="MP"?"MP":"UP"}</button>)}</div>
         </div>
         <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-seal"><ShieldCheck size={65}/><span>VERIFIED<br/>SOURCES</span></div><div className="floating-chip chip-a"><FileCheck2 size={16}/> Official references</div><div className="floating-chip chip-b"><Globe2 size={16}/> Central · MP · UP</div></div>
