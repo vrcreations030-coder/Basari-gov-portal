@@ -44,7 +44,13 @@ const serviceCards = [
   { icon: FileText, title: "EPFO / UAN", desc: "PF और पेंशन सेवाएँ", url: "https://www.epfindia.gov.in/" },
   { icon: ShieldCheck, title: "Voter Services", desc: "मतदाता पंजीकरण और सेवाएँ", url: "https://voters.eci.gov.in/" },
   { icon: Globe2, title: "Passport Seva", desc: "पासपोर्ट आवेदन और स्थिति", url: "https://www.passportindia.gov.in/" },
-  { icon: FileCheck2, title: "PAN Services", desc: "PAN जानकारी और आवेदन", url: "https://www.incometaxindia.gov.in/en/pan" }
+  { icon: FileCheck2, title: "PAN Services", desc: "PAN जानकारी और आवेदन", url: "https://www.incometaxindia.gov.in/en/pan" },
+  { icon: Building2, title: "NFSA / Ration", desc: "खाद्य सुरक्षा और राशन जानकारी", url: "https://nfsa.gov.in/" },
+  { icon: FileCheck2, title: "PM-KISAN", desc: "किसान योजना की आधिकारिक सेवाएँ", url: "https://pmkisan.gov.in/" },
+  { icon: Globe2, title: "MP Bhulekh", desc: "मध्य प्रदेश भू-अभिलेख पोर्टल", url: "https://mpbhulekh.gov.in/" },
+  { icon: Globe2, title: "UP Bhulekh", desc: "उत्तर प्रदेश भू-अभिलेख पोर्टल", url: "https://upbhulekh.gov.in/" },
+  { icon: ShieldCheck, title: "CPGRAMS", desc: "केंद्र सरकार जन शिकायत पोर्टल", url: "https://pgportal.gov.in/" },
+  { icon: FileText, title: "ABHA / ABDM", desc: "आयुष्मान भारत डिजिटल मिशन", url: "https://abha.abdm.gov.in/" }
 ];
 
 const helplineEntries = [
