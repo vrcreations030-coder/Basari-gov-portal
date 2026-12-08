@@ -11,7 +11,8 @@ This document separates committed application code from account setup, live data
 - Public published-content APIs, article detail API and dynamic published-content sitemap endpoint.
 - Admin identity gate with Cloudflare Access JWT verification, D1 membership lookup and role-based permissions.
 - Admin dashboard metrics that count only verified active departments and enabled sources; disabled source candidates are excluded from source-health totals.
-- Protected department registry with pending candidate creation and human evidence-backed verification.
+- Protected department registry with pending candidate creation, human evidence-backed verification, and client-side search/status/region filters.
+- Protected source registry with search by source/department/URL and enabled/disabled/health plus Central/MP/UP filters; visible result counts update without changing stored records.
 - Protected source registry with disabled candidate creation and human-attested terms/robots policy review.
 - Source candidates remain disabled; reviewed disabled sources can be used for manual draft creation.
 - Source-gated draft creation, revision-checked editing, previous-version snapshots and audit records.
