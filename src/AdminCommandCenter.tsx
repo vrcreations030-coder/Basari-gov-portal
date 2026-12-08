@@ -135,6 +135,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  };
  const rows=items[module.id]||[];
  if(module.id==="departments") return <RegistryPanel initialMode="departments"/>;
+ if(module.id==="research") return <RegistryPanel initialMode="sources"/>;
  if(module.id==="citizen") return <CitizenDirectoryPanel/>;
  if(module.id==="content") return <ContentPanel/>;
  if(module.id==="broadcast") return <NotificationPanel/>;
