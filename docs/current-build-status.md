@@ -31,6 +31,7 @@ This document separates committed application code from account setup, live data
 - Public article and listing dates are formatted with Hindi/English India locales; date-only values are parsed in UTC to avoid timezone day shifts, and malformed/missing dates fall back to explicit unavailable labels.
 - Dynamic article navigation clears the previous article immediately before loading a new slug, preventing stale content from briefly appearing under a different article URL.
 - Admin homepage campaign previews use the same timezone-safe India date formatting for announcement dates, with invalid/missing values shown as unavailable rather than raw timestamps.
+- Manual draft creation and NVIDIA AI assistance now require an explicit latest source-policy `access_allowed = true` decision in addition to reviewed terms/robots records and an active verified department. The editorial source picker hides sources without that access approval; policy-denied sources cannot be used for draft generation.
 
 ## Database migrations
 
