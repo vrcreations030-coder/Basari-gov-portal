@@ -169,7 +169,7 @@ export default {
 
     if (url.pathname === "/api/admin/sources" && request.method === "POST") {
       if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
-      if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+      if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return response({ error: "Content-Type must be application/json" }, 415, origin);
       const auth = await requireAdminPermission(request, env, "sources:manage");
       if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
       const length = Number(request.headers.get("content-length") ?? "0");
