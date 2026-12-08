@@ -59,6 +59,12 @@ const checks = [
   ["public article detail endpoint exposes published records only", worker.includes("c.slug = ? AND c.status = 'published' AND u.is_active = 1")],
   ["public content listing exposes published records only", worker.includes("WHERE c.status = 'published'") && worker.includes("AND u.is_active = 1")],
   ["admin method allowlist rejects unsupported verbs", worker.includes('request.method !== "GET" && request.method !== "POST" && request.method !== "PUT"')],
+  ["Cloudflare Access JWT verification pins issuer, audience and RS256", adminAuth.includes("issuer,") && adminAuth.includes("audience: env.CF_ACCESS_AUD") && adminAuth.includes('algorithms: ["RS256"]')],
+  ["Cloudflare Access JWT size is bounded", adminAuth.includes("token.length > 8192")],
+  ["administrator identity claims are validated", adminAuth.includes("typeof payload.sub !== \"string\"") && adminAuth.includes("typeof payload.email !== \"string\"")],
+  ["administrator membership is active and email-bound", adminAuth.includes("admin.status !== \"active\"") && adminAuth.includes("admin.email.toLowerCase() !== payload.email.toLowerCase()")],
+  ["public API exposes no state-changing method", worker.includes('request.method !== "GET" && request.method !== "POST" && request.method !== "PUT"') && worker.includes('if (request.method === "POST" && ![')],
+  ["public content detail query is parameterized", worker.includes("WHERE c.slug = ? AND c.status = 'published'") && worker.includes('.bind(slug).first()')],
 
 ];
 
