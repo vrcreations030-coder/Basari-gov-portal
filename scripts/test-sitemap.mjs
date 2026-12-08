@@ -42,7 +42,8 @@ assert.ok(helplineBlock, "helpline directory data must be present");
 const helplineRows = helplineBlock[1].split("\n").filter((line) => line.trim().startsWith("{ number:"));
 assert.ok(helplineRows.length >= 8, "helpline directory should retain its curated entries");
 for (const row of helplineRows) {
-  assert.ok(/number: "\\d+"/.test(row), "each helpline must have a numeric contact");
+  const contact = row.split('number: "')[1]?.split('"')[0];
+  assert.ok(contact && [...contact].every((character) => character >= "0" && character <= "9"), "each helpline must have a numeric contact");
   assert.ok(row.includes('name: "'), "each helpline must have an English name");
   assert.ok(row.includes('nameHi: "'), "each helpline must have a Hindi name");
   assert.ok(row.includes('detail: "'), "each helpline must explain its purpose in English");
