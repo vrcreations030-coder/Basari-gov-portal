@@ -593,7 +593,7 @@ export default {
 
     if (url.pathname === "/api/admin/ai/assist" && request.method === "POST") {
       if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
-      if (!/^application\\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) {
+      if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
         return response({ error: "Content-Type must be application/json" }, 415, origin);
       }
       const auth = await requireAdminPermission(request, env, "content:draft");
