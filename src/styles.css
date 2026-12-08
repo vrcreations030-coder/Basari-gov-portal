@@ -544,3 +544,108 @@
 .cc-registry-filterbar select:focus,.cc-registry-search:focus-within{border-color:#5bbeb6;box-shadow:0 0 0 2px #2a777044}
 .cc-registry-filterbar>small{justify-self:end;color:#8fa2b7;font-size:9px;padding:10px 0;white-space:nowrap}
 @media(max-width:720px){.cc-registry-filterbar{grid-template-columns:1fr 1fr}.cc-registry-search{grid-column:1/-1}.cc-registry-filterbar>small{justify-self:start}}
+
+
+/* BASARI public portal visual refresh — navy, white and saffron accents */
+.public-shell{
+  --basari-navy:#082b59;--basari-blue:#0d55a5;--basari-gold:#f2b632;--basari-saffron:#ed8b24;
+  background:#f2f6fc;color:#102b4e;
+}
+.public-topline{background:var(--basari-navy);color:#e4edf9}
+.public-topline svg{color:#f4c45e}
+.public-header{min-height:88px;height:auto;padding:13px max(5vw,20px);border-bottom:3px solid #e9eef6;box-shadow:0 5px 18px #082b5910}
+.public-brand{color:var(--basari-navy)}
+.public-brand-mark{background:linear-gradient(145deg,#0b3670,#1267bd);color:#fff;border-radius:11px;box-shadow:0 5px 14px #0d55a533}
+.public-brand strong{font-size:21px;letter-spacing:1.7px}
+.public-brand small{font-size:8px;letter-spacing:1.15px;color:#667b97}
+.public-nav{gap:clamp(12px,2vw,27px)}
+.public-nav a{font-size:12px;color:#183a62}
+.public-nav a:hover{color:#bd7811}
+.region-select{background:#f6f9fd;border-color:#d7e2f1;color:#183c69}
+.region-select svg:first-child{color:#d18a19}
+.public-hero{
+  min-height:420px;padding:58px max(7vw,25px) 48px;
+  background:radial-gradient(ellipse at 83% 45%,#c8e4ff 0,transparent 36%),
+    linear-gradient(112deg,#e8f3ff 0%,#f8fbff 53%,#e9f2ff 100%);
+  grid-template-columns:1.12fr .88fr;position:relative;
+}
+.public-hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:linear-gradient(90deg,#e98d27 0 33.33%,#fff 33.33% 66.66%,#23965c 66.66%)}
+.hero-kicker,.section-eyebrow{color:#b27617;letter-spacing:1.25px}
+.hero-kicker span{background:#e6a52b;box-shadow:0 0 0 4px #e6a52b24}
+.hero-copy h1{color:#082b59;font-size:clamp(35px,4.5vw,59px);letter-spacing:-1.5px}
+.hero-copy h1 em{color:#0d58a7}
+.hero-copy>p{color:#4c6380;font-size:14px}
+.public-search{border:2px solid #f1c14f;border-radius:12px;box-shadow:0 12px 28px #082b5914}
+.public-search>svg{color:#bd7d13}
+.public-search button{background:linear-gradient(120deg,#f5c443,#e99a20);color:#102b4e;font-weight:800;border-radius:8px}
+.public-search button:hover{filter:brightness(.97)}
+.region-pills>span{color:#48617e}
+.region-pills button{background:#fff;border-color:#cfdaea;color:#385777}
+.region-pills button.selected{background:#0d55a5;border-color:#0d55a5;color:#fff}
+.hero-art{height:315px}
+.orbit{border-color:#9abfe8}
+.orbit-two{border-color:#c4d7ee}
+.hero-seal{width:176px;height:176px;border-radius:24px;background:linear-gradient(145deg,#0b3670,#1264b5);color:#fff;box-shadow:0 20px 50px #0a3c7938,inset 0 0 0 5px #ffffff1b}
+.hero-seal svg{color:#f6c453}
+.hero-seal span{font-size:9px;letter-spacing:1.7px}
+.floating-chip{border-color:#dce7f4;color:#254b78;box-shadow:0 12px 28px #123a6818}
+.floating-chip svg{color:#d08b1d}
+.public-trust{max-width:1120px;border:1px solid #dce6f2;border-radius:12px;box-shadow:0 10px 28px #123a680d}
+.trust-icon{background:#fff2d6;color:#b47712}
+.public-trust strong{color:#12345f}
+.public-trust p{color:#6b7f98}
+.public-trust>span{color:#a36b12;border-color:#efdcae;background:#fffaf0}
+.public-update-strip{border-color:#dbe5f2;background:#fff}
+.update-strip-label{background:#0a3670;color:#fff}
+.update-strip-dot{background:#f2bf45}
+.update-strip-content a{color:#23476f}
+.update-strip-content a span{color:#b47712}
+.public-section-head h2{color:#0b315f}
+.public-section-head>a{color:#0d58a7}
+.category-card{border-color:#dce5f1;border-radius:13px;box-shadow:0 5px 16px #0a37680a}
+.category-card:hover{box-shadow:0 14px 30px #0a37681a;border-color:#b7cde8}
+.category-card>strong{color:#173b68}
+.category-card>small{color:#71839b}
+.c-blue{background:#e6f1ff;color:#1762ae}.c-gold{background:#fff3d8;color:#b77b15}
+.c-green{background:#e4f4e9;color:#25834e}.c-violet{background:#f0eaff;color:#7954b4}
+.empty-updates{border-color:#c8d8eb;background:#f9fbff}
+.empty-updates>span{background:#e8f2ff;color:#145aa5}
+.empty-updates strong{color:#244a77}
+.info-widget{border-color:#dce5f1;box-shadow:0 5px 16px #0a376808}
+.widget-heading>span{color:#214773}
+.widget-heading svg{color:#c18a24}
+.info-widget>strong{color:#9aaec6}
+.metal-values b{color:#345e8b}
+.service-card{border-color:#dce5f1;box-shadow:0 4px 12px #0a376807}
+.service-card>span{background:#e8f1fc;color:#145aa5}
+.service-card strong{color:#1c426f}
+.service-card small{color:#71839a}
+.service-card:hover{border-color:#a9c5e8;box-shadow:0 9px 22px #0a376813}
+.public-footer{background:linear-gradient(115deg,#061f43,#0b3972);color:#d2deed;border-top:5px solid #e8a52b}
+.public-footer .public-brand{color:#fff}
+.public-footer .public-brand-mark{background:linear-gradient(145deg,#d49a2d,#f1c85d);color:#082b59}
+.public-footer .public-brand small,.public-footer>div:first-child>p{color:#c2d3e8}
+.footer-address{color:#e1eaf5}
+.footer-disclaimer{color:#c0d0e4}
+.footer-disclaimer a{color:#f4ce75}
+.route-content{color:#15385f}
+.route-breadcrumb a,.route-home-link{color:#0d58a7}
+.route-content h1{color:#082b59}
+.route-description{color:#607895}
+.route-empty{border-color:#cbd9eb;background:#f9fbff}
+.route-empty>svg{color:#145aa5}
+.route-empty strong{color:#254b77}
+.route-empty p{color:#71839b}
+@media(max-width:760px){
+  .public-header{min-height:66px;padding:10px 15px}
+  .public-brand strong{font-size:18px}
+  .public-hero{padding:37px 18px 32px;background:linear-gradient(145deg,#e7f2ff,#fbfdff 65%,#e9f3ff)}
+  .hero-copy h1{font-size:35px;color:#082b59}
+  .hero-art{height:205px}
+  .hero-seal{width:125px;height:125px;border-radius:20px}
+  .hero-seal svg{width:48px}
+  .public-trust{background:#fff}
+  .public-bottom-nav{border-top-color:#d5e1f0}
+  .public-bottom-nav a,.public-bottom-nav button{color:#244c78}
+  .public-bottom-nav a:focus-visible,.public-bottom-nav button:focus-visible{color:#b47712}
+}
