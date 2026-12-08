@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { apiUrl } from "../api";
 import { Bot, ShieldCheck, Sparkles } from "lucide-react";
 
-type Source = { id: string; source_name: string; source_url: string; enabled: number; terms_reviewed_at: string | null; robots_reviewed_at: string | null; department_name: string; };
+type Source = { id: string; source_name: string; source_url: string; enabled: number; terms_reviewed_at: string | null; robots_reviewed_at: string | null; department_name: string; department_active: number; department_verification_status: string; };
 type AssistResult = { draft?: string; provider?: string; model?: string; error?: string; saved?: boolean; published?: boolean; human_review_required?: boolean; };
 
 export default function NvidiaAssistPanel() {
@@ -25,7 +25,7 @@ export default function NvidiaAssistPanel() {
         return response.json() as Promise<{ sources?: Source[] }>;
       })
       .then(data => {
-        const eligible = (Array.isArray(data.sources) ? data.sources : []).filter(source => source.terms_reviewed_at && source.robots_reviewed_at);
+        const eligible = (Array.isArray(data.sources) ? data.sources : []).filter(source => source.terms_reviewed_at && source.robots_reviewed_at && source.department_active === 1 && source.department_verification_status === "verified");
         setSources(eligible);
         setSourceId(eligible[0]?.id || "");
         setSourceState("ready");
@@ -92,7 +92,7 @@ export default function NvidiaAssistPanel() {
       </form>
     </div>
     {sourceState === "error" && <p className="cc-draft-message" role="status">Could not load the protected source registry. Refresh the page and try again.</p>}
-    {sourceState === "ready" && sources.length === 0 && <p className="cc-draft-message" role="status">No eligible policy-reviewed sources are available yet. Add a source candidate, verify its department, then record terms and robots review first. Sources remain disabled for automated scanning.</p>}
+    {sourceState === "ready" && sources.length === 0 && <p className="cc-draft-message" role="status">No eligible source is available yet. Add a source candidate under an active, verified department, then record terms and robots policy review. Sources remain disabled for automated scanning.</p>}
     {message && <p className="cc-draft-message" role="status">{message}</p>}
     {result?.draft && <div className="cc-editorial-history">
       <div className="cc-editorial-row-head"><span className="cc-editorial-type">{result.provider} · {result.model}</span><span className="cc-editorial-status status-drafted">UNSAVED SUGGESTION</span></div>
