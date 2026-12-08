@@ -10,10 +10,10 @@ function formatQueueDate(value: string | null | undefined): string {
     ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
     : new Date(value);
   if (!Number.isFinite(date.getTime())) return "Not available";
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata",
-  }).format(date);
+  const options: Intl.DateTimeFormatOptions = dateOnly
+    ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }
+    : { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" };
+  return new Intl.DateTimeFormat("en-IN", options).format(date);
 }
 
 type QueueJob = {
