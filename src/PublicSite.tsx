@@ -345,7 +345,7 @@ export default function PublicSite() {
       <a href="/yojana/"><BookOpen size={17}/><span>{language === "hi" ? "योजनाएँ" : "Schemes"}</span></a>
       <a href="/updates/"><Activity size={17}/><span>{language === "hi" ? "अपडेट" : "Updates"}</span></a>
       <a href="/citizen-services/"><Smartphone size={17}/><span>{language === "hi" ? "सेवाएँ" : "Services"}</span></a>
-      <button type="button" onClick={() => setMobileMenu(value => !value)} aria-expanded={mobileMenu}><Menu size={17}/><span>{language === "hi" ? "मेनू" : "Menu"}</span></button>
+      <button type="button" onClick={() => setMobileMenu(value => !value)} aria-label={language === "hi" ? "नेविगेशन खोलें या बंद करें" : "Toggle navigation"} aria-expanded={mobileMenu} aria-controls="public-main-navigation"><Menu size={17}/><span>{language === "hi" ? "मेनू" : "Menu"}</span></button>
     </nav>
     <footer className="public-footer"><div><a className="public-brand" href="/"><span className="public-brand-mark"><ShieldCheck size={22}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a><p>{t.footer}</p></div><div className="footer-address">Village Post Basari, District Chhatarpur,<br/>Madhya Pradesh 471105, India</div><div className="footer-disclaimer">{t.disclaimer}<br/><a href="/disclaimer/">Disclaimer</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></div></footer>
   </div>;
