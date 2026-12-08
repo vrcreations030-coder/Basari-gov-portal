@@ -31,6 +31,12 @@ assert.ok(publicSite.includes('Check service and state availability on the offic
 assert.ok(publicSite.includes('Availability and coverage may vary by state; confirm current details with the official source.'), "helpline directory must disclose state-dependent availability");
 assert.ok(publicSite.includes('item.desc + " " + item.descEn'), "citizen-service search must match both Hindi and English descriptions");
 assert.ok(publicSite.includes('language === "hi" ? s.desc : s.descEn'), "citizen-service cards must localize descriptions");
+assert.ok(publicSite.includes('href={"tel:"+item.number}'), "helpline call actions must use telephone links rather than arbitrary destinations");
+assert.ok(publicSite.includes('target="_blank" rel="noopener noreferrer"'), "external directory links must isolate the opener window");
+assert.ok(publicSite.includes('source: "https://www.mha.gov.in/emergency-response-support-system-erss"'), "emergency helpline must retain its official source reference");
+assert.ok(publicSite.includes('source: "https://www.cybercrime.gov.in/"'), "cybercrime helpline must retain its official source reference");
+assert.ok(publicSite.includes('publisher: "Ministry of Electronics and IT"'), "government app directory must identify app publishers");
+assert.ok(publicSite.includes('publisher: "NPCI"'), "BHIM listing must identify its publisher");
 console.log("UI checks passed: 14 unique HTTPS routes, public/admin accessible search and navigation, modal semantics and HTTPS-only external destinations.");
 
 const hostingHeaders = await readFile(new URL("../public/_headers", import.meta.url), "utf8");
