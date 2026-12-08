@@ -232,6 +232,12 @@ export default function PublicSite() {
     return () => controller.abort();
   }, [routeRegion, routePath, isSearchPage, searchTerm]);
   useEffect(() => {
+    if (!mobileMenu) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileMenu(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileMenu]);
+  useEffect(() => {
     const title = articleItem?.title ?? page?.title ?? (language === "hi" ? "सरकारी जानकारी, एक जगह" : "Government information, in one place");
     const fullTitle = title + " | BASARI";
     document.title = fullTitle;
@@ -286,7 +292,7 @@ export default function PublicSite() {
     <div className="public-topline"><span><ShieldCheck size={13}/> {t.strap}</span><span className="topline-right"><label className="topline-region"><span>{t.selected}</span><select aria-label={t.selected} value={region} onChange={event => chooseRegion(event.target.value as Region)}><option value="ALL">{t.allIndia}</option><option value="CENTRAL">{t.central}</option><option value="MP">MP</option><option value="UP">UP</option></select></label><span className="reader-size-controls" role="group" aria-label={language === "hi" ? "पढ़ने के लिए अक्षर आकार" : "Reading text size"}><button type="button" onClick={() => chooseReaderSize("normal")} aria-pressed={readerSize === "normal"} aria-label={language === "hi" ? "सामान्य अक्षर" : "Normal text"}>A</button><button type="button" onClick={() => chooseReaderSize("large")} aria-pressed={readerSize === "large"} aria-label={language === "hi" ? "बड़े अक्षर" : "Large text"}>A+</button><button type="button" onClick={() => chooseReaderSize("largest")} aria-pressed={readerSize === "largest"} aria-label={language === "hi" ? "सबसे बड़े अक्षर" : "Largest text"}>A++</button></span>BASARI · भारत <button onClick={() => setLanguage(language === "hi" ? "en" : "hi")}>{language === "hi" ? "English" : "हिन्दी"}</button></span></div>
     <header className="public-header">
       <a className="public-brand" href="/" aria-label="BASARI home"><span className="public-brand-mark"><ShieldCheck size={25}/></span><span><strong>BASARI</strong><small>GOVERNMENT INFORMATION</small></span></a>
-      <nav id="public-main-navigation" className={mobileMenu ? "public-nav show" : "public-nav"} aria-label={language === "hi" ? "मुख्य नेविगेशन" : "Main navigation"}>{links.map(item => <a key={item.href} href={item.href} onClick={() => setMobileMenu(false)}>{item.label}</a>)}</nav>
+      <nav id="public-main-navigation" className={mobileMenu ? "public-nav show" : "public-nav"} aria-label={language === "hi" ? "मुख्य नेविगेशन" : "Main navigation"}>{links.map(item => { const normalizedHref = item.href.replace(/\/+$/, "") || "/"; const isActive = routePath === normalizedHref || (normalizedHref === "/yojana" && routePath.startsWith("/yojana/")) || (normalizedHref === "/updates" && routePath.startsWith("/news/")); return <a key={item.href} href={item.href} className={isActive ? "active" : undefined} aria-current={isActive ? "page" : undefined} onClick={() => setMobileMenu(false)}>{item.label}</a>; })}</nav>
       <div className="header-actions"><button className="region-select" onClick={() => chooseRegion(region === "ALL" ? "MP" : region === "MP" ? "UP" : region === "UP" ? "CENTRAL" : "ALL")}><Globe2 size={15}/>{region === "ALL" ? t.allIndia : region === "CENTRAL" ? t.central : region}<ChevronDown size={13}/></button><button className="public-mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label={language === "hi" ? "नेविगेशन खोलें या बंद करें" : "Toggle navigation"} aria-expanded={mobileMenu} aria-controls="public-main-navigation">{mobileMenu ? <X/> : <Menu/>}</button></div>
     </header>
     <main id="main-content">{page ? <section className="route-content">
