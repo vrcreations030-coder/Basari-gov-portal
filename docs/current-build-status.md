@@ -19,7 +19,7 @@ This document separates committed application code from account setup, live data
 - Guarded publication. Publisher must differ from the approving reviewer; article body and a future next-review date are required.
 - Protected notification queue monitor. It does not expose phone numbers or send messages.
 - Read-only bilingual citizen-directory control panel covering curated helplines, government apps and citizen services, with search/category filters and explicit manual-verification warnings.
-- Public citizen-services page includes direct official destinations for DigiLocker, UMANG, UIDAI, India Post, EPFO, voter services, Passport Seva, PAN, NFSA, PM-KISAN, MP/UP Bhulekh, CPGRAMS and ABHA/ABDM.
+- Public citizen-services page includes searchable direct official destinations for DigiLocker, UMANG, UIDAI, India Post, EPFO, voter services, Passport Seva, PAN, NFSA, PM-KISAN, MP/UP Bhulekh, CPGRAMS and ABHA/ABDM.
 - Research Lab opens the protected source registry so authorized admins can add disabled source candidates and record manual terms/robots attestations; it does not run a scanner.
 - SEO command checks robots.txt, static sitemap, llms.txt and the published-content sitemap.
 - System health panel performs read-only live checks against the Worker health endpoint and authenticated D1-backed admin summary; it clearly separates API response from database query success and does not claim backup/WAF readiness.
