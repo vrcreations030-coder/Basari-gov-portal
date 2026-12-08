@@ -41,6 +41,28 @@ For every department or agency:
 9. Record last check, HTTP status, last success, next check and source health.
 10. Verify official apply URLs separately before publishing any citizen-facing post.
 
+## Evidence record and editorial safeguards
+
+For each department verification, retain the exact evidence URL, the official directory or department page used, the reviewer identity, review timestamp and a concise note explaining how the official name and canonical hostname were matched. A government-looking domain alone is not proof that an entity is the correct department.
+
+For each source-policy review, retain:
+- Exact source URL and source hostname.
+- Terms-of-use URL on that same hostname.
+- Root `/robots.txt` URL on that same hostname.
+- Separate human decisions for terms/access permission and robots permission.
+- Review note, reviewer identity and timestamp.
+- The outcome: permitted for manual research/drafting, or blocked.
+
+A positive policy review is a human-recorded assessment, not legal advice and not a grant of permission to crawl. It does not enable the source, schedule a fetch, or authorize a crawler. A negative or unclear decision blocks use of that source for automated research and source-gated drafting until a fresh review resolves it.
+
+For every citizen-facing post:
+- Keep the official announcement URL separate from the source registry URL.
+- Open and verify the actual application/registration destination independently; do not infer an apply link from a department homepage.
+- Record the announcement date, first publication date, last update date and next review date.
+- Treat scheme eligibility, money/benefit amounts, recruitment vacancies, age limits, reservation rules and deadlines as high-impact facts requiring a human reviewer and corroboration against the issuing authority's notice.
+- Mark unavailable, ambiguous or unconfirmed facts explicitly; never fill gaps with generated assumptions.
+- Preserve a revision trail when a notice changes, and update the existing item instead of creating a duplicate post.
+
 ## Ingestion safety requirements
 
 - Allowlist approved hostnames. Never accept arbitrary fetch URLs from user input.
