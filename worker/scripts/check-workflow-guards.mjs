@@ -36,6 +36,18 @@ const checks = [
   ["department verification requires a dedicated permission", worker.includes('requireAdminPermission(request, env, "departments:manage")') && worker.includes("government_unit_verifications")],
   ["department candidate creation is same-origin and bounded", worker.includes('if (origin !== env.ALLOWED_ORIGIN)') && worker.includes("Department candidate payload is too large")],
   ["department verification records an audit event", worker.includes("'department.verified','government_unit'")],
+  ["admin identity endpoint requires dashboard permission", worker.includes('url.pathname === "/api/admin/me"') && worker.includes('requireAdminPermission(request, env, "dashboard:read")')],
+  ["admin summary endpoint requires dashboard permission", worker.includes('url.pathname === "/api/admin/summary"') && worker.includes('requireAdminPermission(request, env, "dashboard:read")')],
+  ["source registry reads require source-read permission", worker.includes('url.pathname === "/api/admin/sources"') && worker.includes('requireAdminPermission(request, env, "sources:read")')],
+  ["department registry reads require department-read permission", worker.includes('url.pathname === "/api/admin/departments"') && worker.includes('requireAdminPermission(request, env, "departments:read")')],
+  ["editorial register reads require content-read permission", worker.includes('url.pathname === "/api/admin/content"') && worker.includes('requireAdminPermission(request, env, "content:read")')],
+  ["revision history reads require content-read permission", worker.includes('requireAdminPermission(request, env, "content:read")') && worker.includes('url.pathname.match(/^\\/api\\/admin\\/content\\/([A-Za-z0-9_-]{1,128})\\/revisions$/)')],
+  ["audit trail reads require audit-read permission", worker.includes('url.pathname === "/api/admin/audit"') && worker.includes('requireAdminPermission(request, env, "audit:read")')],
+  ["notification queue reads require alerts-read permission", worker.includes('url.pathname === "/api/admin/notifications"') && worker.includes('requireAdminPermission(request, env, "alerts:read")')],
+  ["all admin writes reject missing or foreign Origin headers", (worker.match(/if \(origin !== env\\.ALLOWED_ORIGIN\)/g) ?? []).length >= 6],
+  ["public article detail endpoint exposes published records only", worker.includes("c.slug = ? AND c.status = 'published' AND u.is_active = 1")],
+  ["public content listing exposes published records only", worker.includes("WHERE c.status = 'published'") && worker.includes("AND u.is_active = 1")],
+  ["admin method allowlist rejects unsupported verbs", worker.includes('request.method !== "GET" && request.method !== "POST" && request.method !== "PUT"')],
 
 ];
 
