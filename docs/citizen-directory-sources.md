@@ -36,6 +36,12 @@ This register records the official destinations used by the public helpline and 
 | Voter services | https://voters.eci.gov.in/ | Election Commission of India Voters' Service Portal. |
 | Passport Seva | https://www.passportindia.gov.in/ | Ministry of External Affairs passport services. |
 | PAN information and application routes | https://www.incometaxindia.gov.in/en/pan | Income Tax Department explains PAN and links to authorized service providers; do not send users to unofficial PAN agents. |
+| NFSA / ration information | https://nfsa.gov.in/ | Department of Food and Public Distribution; state services may use separate official portals. |
+| PM-KISAN | https://pmkisan.gov.in/ | Department of Agriculture and Farmers Welfare; verify eligibility and status on the official portal. |
+| Madhya Pradesh land records | https://mpbhulekh.gov.in/ | MP Bhulekh official state portal. |
+| Uttar Pradesh land records | https://upbhulekh.gov.in/ | UP Bhulekh official state portal. |
+| CPGRAMS public grievances | https://pgportal.gov.in/ | Department of Administrative Reforms and Public Grievances. |
+| ABHA / ABDM | https://abha.abdm.gov.in/ | National Health Authority; review privacy information before creating or sharing a health account. |
 
 ## Editorial and safety controls
 
