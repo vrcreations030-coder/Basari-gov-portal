@@ -8,7 +8,7 @@ const [worker, authz, schema, adminAuth] = await Promise.all([
 ]);
 
 const editorBlock = authz.match(/editor:\s*\[([\s\S]*?)\n  \],/);
-const roleBlock = (role) => authz.match(new RegExp(role + ':\\s*\\[([\\s\\S]*?)\\n  \\],'));
+const roleBlock = (role) => authz.match(new RegExp(role + ':\\s*\\[([\\s\\S]*?)\\n  \\],?'));
 const researcherBlock = roleBlock("researcher");
 const reviewerBlock = roleBlock("reviewer");
 const socialBlock = roleBlock("social_manager");
