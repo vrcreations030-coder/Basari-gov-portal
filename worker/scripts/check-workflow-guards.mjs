@@ -15,6 +15,7 @@ const reviewerBlock = roleBlock("reviewer");
 const socialBlock = roleBlock("social_manager");
 const adsBlock = roleBlock("ads_manager");
 const checks = [
+  ["NVIDIA source picker exposes and filters verified active departments", worker.includes("u.is_active AS department_active") && worker.includes("u.verification_status AS department_verification_status")],
   ["NVIDIA assist endpoint is protected by content-draft permission", worker.includes('url.pathname === "/api/admin/ai/assist"') && worker.includes('requireAdminPermission(request, env, "content:draft")')],
   ["NVIDIA assist is same-origin and bounded", worker.includes('A same-origin request is required') && worker.includes("AI assist payload is too large")],
   ["NVIDIA assist requires a reviewed source and verified department", worker.includes("AI assistance requires a policy-reviewed source") && worker.includes("s.terms_reviewed_at") && worker.includes('source.verification_status !== "verified"') && worker.includes('source.is_active !== 1')],
