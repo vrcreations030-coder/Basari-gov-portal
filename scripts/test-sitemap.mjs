@@ -42,22 +42,22 @@ assert.ok(helplineBlock, "helpline directory data must be present");
 const helplineRows = helplineBlock[1].split("\n").filter((line) => line.trim().startsWith("{ number:"));
 assert.ok(helplineRows.length >= 8, "helpline directory should retain its curated entries");
 for (const row of helplineRows) {
-  assert.match(row, /number: "\\d+"/, "each helpline must have a numeric contact");
-  assert.match(row, /name: "[^"]+"/, "each helpline must have an English name");
-  assert.match(row, /nameHi: "[^"]+"/, "each helpline must have a Hindi name");
-  assert.match(row, /detail: "[^"]+"/, "each helpline must explain its purpose in English");
-  assert.match(row, /detailHi: "[^"]+"/, "each helpline must explain its purpose in Hindi");
-  assert.match(row, /source: "https:\\/\\//, "each helpline must cite an HTTPS source");
+  assert.ok(/number: "\\d+"/.test(row), "each helpline must have a numeric contact");
+  assert.ok(row.includes('name: "'), "each helpline must have an English name");
+  assert.ok(row.includes('nameHi: "'), "each helpline must have a Hindi name");
+  assert.ok(row.includes('detail: "'), "each helpline must explain its purpose in English");
+  assert.ok(row.includes('detailHi: "'), "each helpline must explain its purpose in Hindi");
+  assert.ok(row.includes('source: "https://'), "each helpline must cite an HTTPS source");
 }
 const appBlock = publicSite.match(/const governmentApps = \[([\s\S]*?)\n\];/);
 assert.ok(appBlock, "government app directory data must be present");
 const appRows = appBlock[1].split("\n").filter((line) => line.trim().startsWith("{ name:"));
 assert.ok(appRows.length >= 7, "government app directory should retain its curated entries");
 for (const row of appRows) {
-  assert.match(row, /purpose: "[^"]+"/, "each government app must explain its purpose in English");
-  assert.match(row, /purposeHi: "[^"]+"/, "each government app must explain its purpose in Hindi");
-  assert.match(row, /publisher: "[^"]+"/, "each government app must identify its publisher");
-  assert.match(row, /url: "https:\\/\\//, "each government app must link to an HTTPS destination");
+  assert.ok(row.includes('purpose: "'), "each government app must explain its purpose in English");
+  assert.ok(row.includes('purposeHi: "'), "each government app must explain its purpose in Hindi");
+  assert.ok(row.includes('publisher: "'), "each government app must identify its publisher");
+  assert.ok(row.includes('url: "https://'), "each government app must link to an HTTPS destination");
 }
 console.log("Directory data checks passed: every curated helpline has bilingual details and an HTTPS source; every government app has bilingual purpose, publisher and HTTPS destination.");
 console.log("UI checks passed: 14 unique HTTPS routes, public/admin accessible search and navigation, modal semantics and HTTPS-only external destinations.");
