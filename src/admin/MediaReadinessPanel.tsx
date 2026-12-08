@@ -1,4 +1,4 @@
-import { AlertTriangle, Copyright, FileCheck2, Image, ShieldCheck } from "lucide-react";
+import { AlertTriangle, FileCheck2, Image, ShieldCheck } from "lucide-react";
 
 const rights = [
  {name:"Original artwork",detail:"Created by BASARI or a commissioned creator with written ownership / usage terms.",tag:"Preferred"},
