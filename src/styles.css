@@ -395,3 +395,8 @@
 .cc-directory-warning b { color:#e8cf9f; }
 .cc-directory-empty { padding:22px; text-align:center; color:#91a5c0; font-size:12px; }
 @media(max-width:700px) { .cc-directory-list { grid-template-columns:1fr; } .cc-directory-stats { gap:7px; } .cc-directory-stats article { padding:10px; } .cc-directory-stats small { font-size:9px; } .cc-directory-head { padding:14px; } }
+
+.route-service-search { display:flex; align-items:center; gap:10px; max-width:680px; margin:0 0 16px; padding:12px 14px; border:1px solid rgba(119,157,196,.2); border-radius:12px; color:#79d5e5; background:rgba(13,24,42,.76); }
+.route-service-search input { width:100%; min-width:0; border:0; outline:0; color:#e7effd; background:transparent; font:inherit; font-size:13px; }
+.route-service-search input::placeholder { color:#7f93ad; }
+.route-service-search:focus-within { border-color:rgba(94,207,225,.65); box-shadow:0 0 0 3px rgba(69,176,197,.1); }
