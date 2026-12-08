@@ -3,6 +3,19 @@ import { Bell, RefreshCw, ShieldCheck } from "lucide-react";
 import { apiUrl } from "../api";
 
 type QueueCount = { channel: string; status: string; total: number };
+function formatQueueDate(value: string | null | undefined): string {
+  if (!value) return "Not available";
+  const dateOnly = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|[T ])/.exec(value);
+  const date = dateOnly
+    ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
+    : new Date(value);
+  if (!Number.isFinite(date.getTime())) return "Not available";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
 type QueueJob = {
   id: string; channel: string; template_category: string | null; status: string;
   attempts: number; last_error_code: string | null; scheduled_at: string | null;
@@ -68,7 +81,7 @@ export default function NotificationPanel() {
         : jobs.map(job => <article key={job.id}>
           <div className="cc-notifications-job-top"><b>{job.content_title}</b><span className={"cc-notifications-status status-" + job.status}>{job.status}</span></div>
           <div className="cc-notifications-job-meta"><span>{job.channel}</span><span>{job.template_category || "General"}</span><span>Attempts: {job.attempts}</span><span>Subscriber: {job.subscriber_status}</span></div>
-          <small>Created: {job.created_at} · Scheduled: {job.scheduled_at || "Not scheduled"} · Sent: {job.sent_at || "Not sent"}</small>
+          <small>Created: {formatQueueDate(job.created_at)} · Scheduled: {job.scheduled_at ? formatQueueDate(job.scheduled_at) : "Not scheduled"} · Sent: {job.sent_at ? formatQueueDate(job.sent_at) : "Not sent"}</small>
           {job.last_error_code && <small className="cc-notifications-error-code">Last error: {job.last_error_code}</small>}
         </article>)}
     </div>
