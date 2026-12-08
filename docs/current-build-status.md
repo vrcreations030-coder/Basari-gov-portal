@@ -19,6 +19,7 @@ This document separates committed application code from account setup, live data
 - Guarded publication. Publisher must differ from the approving reviewer; article body and a future next-review date are required.
 - Protected notification queue monitor. It does not expose phone numbers or send messages.
 - SEO command checks robots.txt, static sitemap, llms.txt and the published-content sitemap.
+- System health panel performs read-only live checks against the Worker health endpoint and authenticated D1-backed admin summary; it clearly separates API response from database query success and does not claim backup/WAF readiness.
 - CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck, migration-to-canonical-schema consistency and editorial workflow security regression checks.
 
 ## Database migrations
