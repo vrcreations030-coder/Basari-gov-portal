@@ -175,7 +175,7 @@ export default function RegistryPanel({ initialMode = "departments" }: { initial
   }
 
   const enabledSources = sources.filter(source => source.enabled === 1).length;
-  const verifiedDepartments = departments.filter(department => department.verification_status === "verified").length;
+  const verifiedDepartments = departments.filter(department => department.is_active === 1 && department.verification_status === "verified").length;
   const rows = mode === "sources" ? sources : departments;
   const normalizedSearch = searchText.trim().toLocaleLowerCase();
   const filteredSources = sources.filter(source => {
