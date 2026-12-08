@@ -4,6 +4,7 @@ import AuditPanel from "./admin/AuditPanel";
 import NotificationPanel from "./admin/NotificationPanel";
 import SeoPanel from "./admin/SeoPanel";
 import SystemHealthPanel from "./admin/SystemHealthPanel";
+import CitizenDirectoryPanel from "./admin/CitizenDirectoryPanel";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -134,6 +135,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  };
  const rows=items[module.id]||[];
  if(module.id==="departments") return <RegistryPanel initialMode="departments"/>;
+ if(module.id==="citizen") return <CitizenDirectoryPanel/>;
  if(module.id==="content") return <ContentPanel/>;
  if(module.id==="broadcast") return <NotificationPanel/>;
  if(module.id==="seo") return <SeoPanel/>;
