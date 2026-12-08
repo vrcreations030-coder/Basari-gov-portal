@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Activity, Building2, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { Activity, Building2, ExternalLink, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { apiUrl, safeExternalUrl } from "../api";
 
 type Source = {
@@ -43,6 +43,9 @@ export default function RegistryPanel({ initialMode = "departments" }: { initial
   const [verificationSaving, setVerificationSaving] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verificationForm, setVerificationForm] = useState({ evidence_url: "", notes: "", official_domain_confirmed: false });
+  const [searchText, setSearchText] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [regionFilter, setRegionFilter] = useState("all");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -174,6 +177,20 @@ export default function RegistryPanel({ initialMode = "departments" }: { initial
   const enabledSources = sources.filter(source => source.enabled === 1).length;
   const verifiedDepartments = departments.filter(department => department.verification_status === "verified").length;
   const rows = mode === "sources" ? sources : departments;
+  const normalizedSearch = searchText.trim().toLocaleLowerCase();
+  const filteredSources = sources.filter(source => {
+    const matchesSearch = !normalizedSearch || [source.source_name, source.department_name, source.source_type, source.source_url, source.level, source.state_code].some(value => String(value ?? "").toLocaleLowerCase().includes(normalizedSearch));
+    const matchesStatus = statusFilter === "all" || (statusFilter === "enabled" ? source.enabled === 1 : statusFilter === "disabled" ? source.enabled !== 1 : source.health_status === statusFilter);
+    const matchesRegion = regionFilter === "all" || (regionFilter === "central" ? source.level === "central" : source.state_code === regionFilter);
+    return matchesSearch && matchesStatus && matchesRegion;
+  });
+  const filteredDepartments = departments.filter(department => {
+    const matchesSearch = !normalizedSearch || [department.name_en, department.name_hi, department.unit_type, department.official_url, department.level, department.state_code].some(value => String(value ?? "").toLocaleLowerCase().includes(normalizedSearch));
+    const matchesStatus = statusFilter === "all" || (statusFilter === "verified" ? department.verification_status === "verified" : statusFilter === "pending" ? ["pending", "needs_review"].includes(department.verification_status) : statusFilter === "inactive" ? department.is_active !== 1 : department.verification_status === statusFilter);
+    const matchesRegion = regionFilter === "all" || (regionFilter === "central" ? department.level === "central" : department.state_code === regionFilter);
+    return matchesSearch && matchesStatus && matchesRegion;
+  });
+  const visibleRows = mode === "sources" ? filteredSources : filteredDepartments;
   return <section className="cc-registry">
     <div className="cc-registry-head">
       <div><span>PROTECTED DATABASE VIEW</span><h2>Official registry monitor</h2><p>Protected registry records. Super Admin can add candidates and record policy reviews; sources remain disabled.</p></div>
@@ -221,8 +238,14 @@ export default function RegistryPanel({ initialMode = "departments" }: { initial
       <article><small>VERIFIED DEPARTMENTS</small><b>{state === "ready" ? verifiedDepartments : "—"}</b></article>
     </div>
     <div className="cc-registry-toolbar"><div><button className={mode === "sources" ? "active" : ""} onClick={() => setMode("sources")}><Activity size={14}/> Sources</button><button className={mode === "departments" ? "active" : ""} onClick={() => setMode("departments")}><Building2 size={14}/> Departments</button></div><small>MAX 200 SOURCES · 500 DEPARTMENTS</small></div>
-    {state === "loading" ? <div className="cc-registry-empty">Loading protected registry records…</div> : state === "error" ? <div className="cc-registry-empty error"><ShieldCheck size={18}/>{message}</div> : rows.length === 0 ? <div className="cc-registry-empty">No records are registered yet. Import individually verified official directory records after D1 setup.</div> : <div className="cc-registry-list">
-      {mode === "sources" ? (rows as Source[]).map(source => <article key={source.id}>
+    <div className="cc-registry-filterbar">
+      <label className="cc-registry-search"><Search size={15}/><input type="search" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder={mode === "sources" ? "Search source, department, URL…" : "Search department, Hindi name, website…"} aria-label="Search registry records"/></label>
+      <label><span>Status</span><select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>{mode === "sources" ? <><option value="all">All statuses</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option><option value="healthy">Healthy</option><option value="pending">Pending</option><option value="error">Error</option></> : <><option value="all">All statuses</option><option value="verified">Verified</option><option value="pending">Pending review</option><option value="inactive">Inactive</option><option value="needs_review">Needs review</option></>}</select></label>
+      <label><span>Region</span><select value={regionFilter} onChange={event => setRegionFilter(event.target.value)}><option value="all">All regions</option><option value="central">Central</option><option value="MP">Madhya Pradesh</option><option value="UP">Uttar Pradesh</option></select></label>
+      <small>{state === "ready" ? visibleRows.length + " of " + rows.length + " records" : "—"}</small>
+    </div>
+    {state === "loading" ? <div className="cc-registry-empty">Loading protected registry records…</div> : state === "error" ? <div className="cc-registry-empty error"><ShieldCheck size={18}/>{message}</div> : rows.length === 0 ? <div className="cc-registry-empty">No records are registered yet. Import individually verified official directory records after D1 setup.</div> : visibleRows.length === 0 ? <div className="cc-registry-empty">No records match these search and filter settings.</div> : <div className="cc-registry-list">
+      {mode === "sources" ? filteredSources.map(source => <article key={source.id}>
         <div className="cc-registry-row-top"><b>{source.source_name}</b><span className={source.enabled === 1 ? "enabled" : "disabled"}>{source.enabled === 1 ? "ENABLED" : "DISABLED"}</span></div>
         <p>{source.department_name} · {source.level.toUpperCase()}{source.state_code ? " / " + source.state_code : ""} · {source.source_type}</p>
         <div className="cc-registry-meta"><span>Health: {source.health_status}</span><span>HTTP: {source.last_http_status ?? "—"}</span><span>Interval: {source.scan_interval_minutes} min</span></div>
@@ -242,7 +265,7 @@ export default function RegistryPanel({ initialMode = "departments" }: { initial
             <div className="cc-draft-form-actions"><button type="button" disabled={policySaving} onClick={() => setPolicyReviewingId(null)}>Cancel</button><button type="submit" disabled={policySaving}>{policySaving ? "Saving…" : "Record policy decision"}</button></div>
           </form>}
         </div>}
-      </article>) : (rows as Department[]).map(department => <article key={department.id}>
+      </article>) : filteredDepartments.map(department => <article key={department.id}>
         <div className="cc-registry-row-top"><b>{department.name_en}</b><span className={department.verification_status === "verified" ? "enabled" : "disabled"}>{department.verification_status.toUpperCase()}</span></div>
         <p>{department.name_hi ?? "Hindi name not recorded"} · {department.level.toUpperCase()}{department.state_code ? " / " + department.state_code : ""} · {department.unit_type.replaceAll("_", " ")}</p>
         <div className="cc-registry-meta"><span>{department.is_active === 1 ? "Active" : "Inactive"}</span><span>ID: {department.id}</span></div>
