@@ -1,4 +1,5 @@
 import { requireAdminPermission } from "./admin-auth";
+import { generateNvidiaAssist, type AssistLanguage, type AssistTask } from "./ai-assist";
 export interface Env {
   DB: D1Database;
   ENVIRONMENT: string;
@@ -6,6 +7,8 @@ export interface Env {
   PUBLIC_SITE_URL?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
+  NVIDIA_API_KEY?: string;
+  NVIDIA_MODEL?: string;
 }
 
 const jsonHeaders = {
@@ -74,7 +77,7 @@ export default {
     if (request.method !== "GET" && request.method !== "POST" && request.method !== "PUT") {
       return response({ error: "Method not allowed" }, 405, origin);
     }
-    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources", "/api/admin/departments"].includes(url.pathname) && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}\/(review|publish)$/.test(url.pathname) && !/^\/api\/admin\/sources\/[A-Za-z0-9_-]{1,128}\/policy-review$/.test(url.pathname) && !/^\/api\/admin\/departments\/[A-Za-z0-9_-]{1,128}\/verify$/.test(url.pathname)) {
+    if (request.method === "POST" && !["/api/admin/content", "/api/admin/sources", "/api/admin/departments", "/api/admin/ai/assist"].includes(url.pathname) && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}\/(review|publish)$/.test(url.pathname) && !/^\/api\/admin\/sources\/[A-Za-z0-9_-]{1,128}\/policy-review$/.test(url.pathname) && !/^\/api\/admin\/departments\/[A-Za-z0-9_-]{1,128}\/verify$/.test(url.pathname)) {
       return response({ error: "Method not allowed" }, 405, origin);
     }
     if (request.method === "PUT" && !/^\/api\/admin\/content\/[A-Za-z0-9_-]{1,128}$/.test(url.pathname)) {
@@ -586,6 +589,99 @@ export default {
         if (!results[0]?.meta?.changes || !results[1]?.meta?.changes || !results[2]?.meta?.changes) return response({ error: "Draft changed concurrently; refresh before retrying" }, 409, origin);
         return response({ item: { id: editMatch[1], status: "drafted", revision_number: revision, fields_changed: changed } }, 200, origin);
       } catch { return response({ error: "Draft update failed; nothing was published" }, 503, origin); }
+    }
+
+    if (url.pathname === "/api/admin/ai/assist" && request.method === "POST") {
+      if (origin !== env.ALLOWED_ORIGIN) return response({ error: "A same-origin request is required" }, 403, origin);
+      if (!/^application\\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) {
+        return response({ error: "Content-Type must be application/json" }, 415, origin);
+      }
+      const auth = await requireAdminPermission(request, env, "content:draft");
+      if (!auth.ok) return response({ error: auth.error }, auth.status, origin);
+      if (!env.NVIDIA_API_KEY) return response({ error: "AI drafting is not configured yet" }, 503, origin);
+
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 20000) return response({ error: "AI assist payload is too large" }, 413, origin);
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "A JSON request body is required" }, 400, origin);
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 20000) { await reader.cancel(); return response({ error: "AI assist payload is too large" }, 413, origin); }
+          chunks.push(part.value);
+        }
+      } catch { return response({ error: "AI assist payload could not be read" }, 400, origin); }
+      let input: Record<string, unknown>;
+      try {
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+        input = parsed as Record<string, unknown>;
+      } catch { return response({ error: "Invalid JSON body" }, 400, origin); }
+
+      const allowed = new Set(["source_id", "task", "language", "source_text", "context"]);
+      if (Object.keys(input).some(key => !allowed.has(key))) return response({ error: "Unsupported AI assist field" }, 400, origin);
+      const sourceId = typeof input.source_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.source_id) ? input.source_id : null;
+      const task = input.task;
+      const language = input.language;
+      const sourceText = typeof input.source_text === "string" ? input.source_text.trim() : "";
+      const context = input.context === undefined ? "" : typeof input.context === "string" ? input.context.trim() : null;
+      if (!sourceId || !["article_draft", "summary", "seo"].includes(String(task)) ||
+          !["hi", "en", "both"].includes(String(language)) || sourceText.length < 100 ||
+          sourceText.length > 14000 || context === null || context.length > 500) {
+        return response({ error: "Provide a reviewed source, supported task/language and source text between 100 and 14000 characters" }, 400, origin);
+      }
+
+      try {
+        const source = await env.DB.prepare(`
+          SELECT s.source_url, s.terms_reviewed_at, s.robots_reviewed_at,
+                 u.is_active, u.verification_status
+          FROM source_registry s
+          JOIN government_units u ON u.id = s.unit_id
+          WHERE s.id = ? LIMIT 1
+        `).bind(sourceId).first<{
+          source_url: string; terms_reviewed_at: string | null; robots_reviewed_at: string | null;
+          is_active: number; verification_status: string;
+        }>();
+        if (!source || !source.terms_reviewed_at || !source.robots_reviewed_at ||
+            source.is_active !== 1 || source.verification_status !== "verified") {
+          return response({ error: "AI assistance requires a policy-reviewed source and verified active department" }, 409, origin);
+        }
+        const recent = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM audit_events WHERE actor_id = ? AND action = 'ai.assist_requested' AND created_at >= datetime('now','-1 hour')"
+        ).bind(auth.admin.id).first<{ total: number }>();
+        if ((recent?.total ?? 0) >= 5) return response({ error: "AI assist limit reached: maximum 5 requests per administrator per hour" }, 429, origin);
+
+        const draft = await generateNvidiaAssist(
+          env,
+          task as AssistTask,
+          language as AssistLanguage,
+          sourceText,
+          [context, "Official source URL: " + source.source_url].filter(Boolean).join("\\n")
+        );
+        await env.DB.prepare(
+          "INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) VALUES (?,?, 'ai.assist_requested','source',?,?)"
+        ).bind(crypto.randomUUID(), auth.admin.id, sourceId, JSON.stringify({ outcome: "draft_returned", content_type: task })).run();
+        return response({
+          draft,
+          provider: "NVIDIA NIM",
+          model: env.NVIDIA_MODEL?.trim() || "nvidia/nemotron-3-ultra-550b-a55b",
+          saved: false,
+          published: false,
+          human_review_required: true
+        }, 200, origin);
+      } catch (error) {
+        const code = error instanceof Error ? error.message : "AI_PROVIDER_REQUEST_FAILED";
+        const status = code === "AI_PROVIDER_AUTH_FAILED" ? 502 : code === "AI_PROVIDER_RATE_LIMITED" ? 429 :
+          code === "AI_PROVIDER_UNAVAILABLE" ? 504 : code.startsWith("AI_PROVIDER") ? 502 : 503;
+        return response({ error: code.startsWith("AI_PROVIDER") ? code : "AI assistance is temporarily unavailable" }, status, origin);
+      }
     }
 
     if (url.pathname === "/api/admin/content" && request.method === "POST") {
