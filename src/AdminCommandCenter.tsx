@@ -1,4 +1,5 @@
 import RegistryPanel from "./admin/RegistryPanel";
+import NvidiaAssistPanel from "./admin/NvidiaAssistPanel";
 import ContentPanel from "./admin/ContentPanel";
 import AuditPanel from "./admin/AuditPanel";
 import NotificationPanel from "./admin/NotificationPanel";
@@ -125,7 +126,7 @@ function Overview({onGo}:{onGo:(id:ModuleId)=>void}){
 function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  const items:Record<ModuleId,{title:string;desc:string;status:string;icon:typeof Database}[]> = {
  overview:[],
- research:[{title:"Official source discovery",desc:"Find candidate government websites, RSS feeds, APIs and notices.",status:"Planned · allowlist only",icon:Globe2},{title:"PDF and page extraction",desc:"Extract text, dates, tables and source references with size and MIME limits.",status:"Not connected",icon:FileText},{title:"Change detection & deduplication",desc:"Compare revisions, hashes and duplicate announcements.",status:"Not connected",icon:ArrowLeftRight},{title:"AI drafting workspace",desc:"Create sourced Hindi and English drafts; never invent missing facts.",status:"AI provider approval required",icon:Sparkles}],
+ research:[{title:"Official source discovery",desc:"Find candidate government websites, RSS feeds, APIs and notices.",status:"Planned · allowlist only",icon:Globe2},{title:"PDF and page extraction",desc:"Extract text, dates, tables and source references with size and MIME limits.",status:"Not connected",icon:FileText},{title:"Change detection & deduplication",desc:"Compare revisions, hashes and duplicate announcements.",status:"Not connected",icon:ArrowLeftRight},{title:"AI drafting workspace",desc:"Create sourced Hindi and English drafts; never invent missing facts.",status:"NVIDIA backend committed · UI and secret activation pending",icon:Sparkles}],
  content:[{title:"Schemes & benefits",desc:"Eligibility, benefits, documents, application process and official links.",status:"Database pending",icon:BookOpen},{title:"Recruitment & results",desc:"Vacancies, deadlines, admit cards, results and correction history.",status:"Database pending",icon:BriefcaseBusiness},{title:"Review and publishing",desc:"Draft → verify → approve → publish with immutable revision history.",status:"Independent review + guarded publishing built",icon:FileCheck2}],
  campaigns:[{title:"Homepage hero slots",desc:"Manage featured cards using verified published content only.",status:"Planned",icon:Image},{title:"Breaking update ticker",desc:"Schedule urgent notices with start and expiry controls.",status:"Planned",icon:Zap},{title:"Pinned PM / CM updates",desc:"Highlight source-backed official announcements without implying endorsement.",status:"Planned",icon:Megaphone}],
  media:[{title:"Thumbnail studio",desc:"Generate and review article thumbnails and social cards.",status:"Planned",icon:Image},{title:"Infographic library",desc:"Store charts and explainers with source attribution.",status:"Planned",icon:Archive},{title:"Asset rights register",desc:"Track origin, license, consent and usage restrictions.",status:"Planned",icon:FileCheck2}],
@@ -139,7 +140,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  };
  const rows=items[module.id]||[];
  if(module.id==="departments") return <RegistryPanel initialMode="departments"/>;
- if(module.id==="research") return <RegistryPanel initialMode="sources"/>;
+ if(module.id==="research") return <><RegistryPanel initialMode="sources"/><NvidiaAssistPanel/></>;
  if(module.id==="citizen") return <CitizenDirectoryPanel/>;
  if(module.id==="legal") return <LegalReadinessPanel/>;
  if(module.id==="campaigns") return <CampaignPreviewPanel/>;
