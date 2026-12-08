@@ -7,7 +7,7 @@ type Region = "ALL"|"CENTRAL"|"MP"|"UP";
 
 function formatCampaignDate(value: string | null | undefined): string {
   if (!value) return "Date unavailable";
-  const dateOnly = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|[T ])/.exec(value);
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(value);
   let date: Date;
   if (dateOnly) {
     const year = Number(dateOnly[1]), month = Number(dateOnly[2]), day = Number(dateOnly[3]);
