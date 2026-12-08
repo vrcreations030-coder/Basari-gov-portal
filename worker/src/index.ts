@@ -658,6 +658,10 @@ export default {
         ).bind(auth.admin.id).first<{ total: number }>();
         if ((recent?.total ?? 0) >= 5) return response({ error: "AI assist limit reached: maximum 5 requests per administrator per hour" }, 429, origin);
 
+        // Count every provider attempt, including failures, before the billable call.
+        await env.DB.prepare(
+          "INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) VALUES (?,?, 'ai.assist_requested','source',?,?)"
+        ).bind(crypto.randomUUID(), auth.admin.id, sourceId, JSON.stringify({ outcome: "provider_attempt", content_type: task })).run();
         const draft = await generateNvidiaAssist(
           env,
           task as AssistTask,
@@ -665,9 +669,7 @@ export default {
           sourceText,
           [context, "Official source URL: " + source.source_url].filter(Boolean).join("\\n")
         );
-        await env.DB.prepare(
-          "INSERT INTO audit_events (id,actor_id,action,entity_type,entity_id,metadata_json) VALUES (?,?, 'ai.assist_requested','source',?,?)"
-        ).bind(crypto.randomUUID(), auth.admin.id, sourceId, JSON.stringify({ outcome: "draft_returned", content_type: task })).run();
+
         return response({
           draft,
           provider: "NVIDIA NIM",
