@@ -19,6 +19,8 @@ assert.ok(locations.includes("https://basari.example/eligibility/"));
 assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
 assert.ok(publicSite.includes('aria-label={language === "hi" ? "सरकारी जानकारी खोजें" : "Search government information"}'), "public search must have an accessible label");
 assert.ok(publicSite.includes('aria-controls="public-main-navigation"'), "mobile navigation toggle must identify its controlled navigation");
+assert.ok((publicSite.match(/aria-controls="public-main-navigation"/g) ?? []).length >= 2, "both header and bottom mobile navigation controls must identify the same menu");
+assert.equal((publicSite.match(/<small>DATA PENDING<\/small>/g) ?? []).length, 2, "unconnected weather and commodity widgets must not be labelled live");
 assert.ok(apiHelpers.includes('if (url.protocol !== "https:") return null;'), "external API destinations must require HTTPS");
 assert.ok(adminUi.includes('aria-controls="cc-sidebar-navigation"') && adminUi.includes('id="cc-sidebar-navigation"'), "admin mobile navigation toggle must identify its controlled navigation");
 assert.ok(adminUi.includes('role="dialog" aria-modal="true"'), "admin command search must expose modal dialog semantics");
