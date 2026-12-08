@@ -90,7 +90,7 @@ Never paste Cloudflare API tokens or other secrets into chat or commit them to t
 - Source discovery: IGOD references are recorded as discovery-only. No directory entry is automatically treated as permission to crawl; each source needs individual verification and terms/robots review.
 - Scanner: deliberately disabled. Human policy review is recorded, but no automated outbound fetch runs until hostname allowlists, DNS/private-IP rejection, redirect revalidation, per-host limits, response limits and SSRF-safe fetching are implemented and tested.
 - Editorial workflow: the public API exposes only records with `published` status. Article pages show available publication/review metadata and type-specific verification checklists; they do not invent missing eligibility, benefit, vacancy or result details. There are no fabricated posts or placeholder activity metrics. Drafts are source-gated; review and publication require separate administrator identities and explicit permissions.
-- Integrations not active: WhatsApp/Telegram delivery, AI provider, social publishing, live weather/AQI, gold/silver feeds and advertising accounts.
+- NVIDIA Nemotron 3 Ultra editorial-assist backend is implemented as a protected, source-grounded, unsaved draft suggestion endpoint. It requires a reviewed source, verified department, active admin with `content:draft`, and an owner-configured Worker secret. The admin form and live provider test are not yet complete. WhatsApp/Telegram delivery, social publishing, live weather/AQI, gold/silver feeds and advertising accounts remain inactive.
 - SEO: route metadata, robots policy, security headers and SPA fallback are present. Fourteen stable public routes are prerendered at build time when `SITE_URL` is set. Dynamic article pages remain API-dependent and are not individually prerendered. Production sitemaps require the real domain and Worker/D1 configuration.
 - Deployment: no production Pages project, Worker, D1 database or custom domain has been confirmed. See the launch checklist for the account-side steps.
 
@@ -112,3 +112,16 @@ The Admin broadcast module includes a protected, read-only notification queue mo
 ## Project status
 
 See [Current build status and production activation gates](docs/current-build-status.md) for what is implemented, what remains intentionally disabled, and the exact Cloudflare launch dependencies.
+
+
+## NVIDIA Nemotron editorial assist (backend implemented; owner activation pending)
+
+The Worker supports `POST /api/admin/ai/assist` using NVIDIA's OpenAI-compatible chat-completions endpoint and model `nvidia/nemotron-3-ultra-550b-a55b`. It accepts administrator-supplied source text only; it does not fetch arbitrary URLs. Requests require a policy-reviewed source, a verified active department, same-origin access and the `content:draft` permission. A per-admin limit of five successful requests per hour is enforced. The model output is returned as an unsaved suggestion; it is never written to D1 or published automatically. Human fact-checking and the existing independent editorial approval process remain mandatory.
+
+After Worker deployment and provider account/billing review, configure the credential from the `worker/` directory using:
+
+```bash
+npx wrangler secret put NVIDIA_API_KEY
+```
+
+Optionally set `NVIDIA_MODEL` as a Worker variable to override the default model. Never put the key in source code, frontend variables, GitHub commits or chat. Provider usage may incur charges or be subject to rate limits; check the NVIDIA account's current terms and usage dashboard before enabling.
