@@ -30,6 +30,7 @@ This document separates committed application code from account setup, live data
 - Public search has an explicit accessible label, mobile navigation exposes its controlled menu relationship, and CI checks these accessibility/security invariants alongside the 14-route sitemap.
 - Public article and listing dates are formatted with Hindi/English India locales; date-only values are parsed in UTC to avoid timezone day shifts, and malformed/missing dates fall back to explicit unavailable labels.
 - Dynamic article navigation clears the previous article immediately before loading a new slug, preventing stale content from briefly appearing under a different article URL.
+- Admin homepage campaign previews use the same timezone-safe India date formatting for announcement dates, with invalid/missing values shown as unavailable rather than raw timestamps.
 
 ## Database migrations
 
