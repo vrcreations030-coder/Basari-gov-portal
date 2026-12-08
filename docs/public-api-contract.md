@@ -2,7 +2,7 @@
 
 Base path: `/api/v1`
 
-All responses are JSON. The Worker currently exposes read-only GET endpoints; it does not accept public writes.
+Public `/api/v1` endpoints are read-only. Protected `/api/admin` endpoints include limited, authenticated workflow writes; no public visitor write endpoint is exposed.
 
 ## GET /summary
 
@@ -45,16 +45,35 @@ GET /api/v1/content/pm-kisan
 
 ## Protected admin endpoints
 
-The following endpoints require a valid Cloudflare Access JWT, an active matching `admin_members` row, and the `dashboard:read` permission:
-- `GET /api/admin/me`: returns the authenticated administrator's own profile and server-resolved role.
-- `GET /api/admin/summary`: returns D1-backed department, content-status and source-health metrics.
+Every admin endpoint requires a valid Cloudflare Access JWT, an active matching `admin_members` row and the endpoint's server-enforced permission. Browser-supplied roles are never trusted.
 
-The Worker validates the JWT signature (RS256), issuer, audience and expiry against the Cloudflare Access signing keys. It resolves the stable Access subject and matching email against D1. Browser-supplied roles are never trusted. Configure Cloudflare Access in front of both `/admin*` and `/api/admin/*`; the Worker-side JWT check remains mandatory.
+Read endpoints include:
+- `GET /api/admin/me` — authenticated administrator profile and server-resolved role (`dashboard:read`).
+- `GET /api/admin/summary` — D1-backed department, content-status and source-health metrics (`dashboard:read`).
+- `GET /api/admin/departments` — department registry and verification evidence (`departments:read`).
+- `GET /api/admin/sources` — source registry and latest policy evidence (`sources:read`).
+- `GET /api/admin/content` and content revision-history routes — protected editorial records (`content:read`).
+- `GET /api/admin/audit` — filtered audit trail (`audit:read`).
+- `GET /api/admin/notifications` — privacy-filtered delivery queue monitor (`alerts:read`).
+
+Limited write endpoints are protected and same-origin:
+- `POST /api/admin/departments` creates a pending department candidate; it does not verify it (`departments:manage`).
+- `POST /api/admin/departments/:id/verify` records human verification evidence (`departments:manage`).
+- `POST /api/admin/sources` creates a disabled source candidate (`sources:manage`).
+- `POST /api/admin/sources/:id/policy-review` records a human terms/robots attestation. It does not fetch those pages, enable the source or start scanning (`sources:manage`).
+- `POST /api/admin/content` creates an unpublished source-gated draft (`content:draft`).
+- `PUT /api/admin/content/:id` edits a draft with revision checking (`content:draft`).
+- `POST /api/admin/content/:id/review` records an immutable approve/reject decision; reviewer must differ from creator (`content:review`).
+- `POST /api/admin/content/:id/publish` publishes only after approval and guarded checks; publisher must differ from reviewer (`content:publish`).
+
+There are no public write routes, no source-enable route, no source scanner activation route, no subscriber-management/OTP endpoint, and no outbound notification send endpoint. Writes require JSON, bounded request bodies and same-origin checks. These controls do not replace Cloudflare Access edge protection.
+
+The Worker validates the JWT signature (RS256), issuer, audience and expiry against Cloudflare Access signing keys. It resolves the stable Access subject and matching email against D1. Configure Cloudflare Access in front of both `/admin*` and `/api/admin/*`; the Worker-side JWT check remains mandatory. Production Access/MFA setup is still an owner-side launch gate.
 
 ## Security and data integrity
 
 - Origin checks are not authentication. Admin APIs must use verified Cloudflare Access JWTs and active D1 membership before any privileged action.
-- Do not add write endpoints until authentication, RBAC, CSRF/origin strategy, validation, audit logging, and abuse controls are implemented.
+- Any future write endpoint must use the same Access JWT, active-membership, permission, same-origin, bounded-input, validation and audit controls; public visitor writes remain disabled.
 - Only records with `status = 'published'` are eligible for public content output.
 - Never treat an empty registry as proof that no government department or scheme exists.
 - Do not publish a source URL or factual claim until its official source and current status have been verified.
