@@ -25,3 +25,24 @@ assert.ok(apiHelpers.includes('if (url.protocol !== "https:") return null;'), "e
 assert.ok(adminUi.includes('aria-controls="cc-sidebar-navigation"') && adminUi.includes('id="cc-sidebar-navigation"'), "admin mobile navigation toggle must identify its controlled navigation");
 assert.ok(adminUi.includes('role="dialog" aria-modal="true"'), "admin command search must expose modal dialog semantics");
 console.log("UI checks passed: 14 unique HTTPS routes, public/admin accessible search and navigation, modal semantics and HTTPS-only external destinations.");
+
+const hostingHeaders = await readFile(new URL("../public/_headers", import.meta.url), "utf8");
+for (const directive of [
+  "X-Content-Type-Options: nosniff",
+  "Referrer-Policy: strict-origin-when-cross-origin",
+  "X-Frame-Options: DENY",
+  "Strict-Transport-Security:",
+  "Content-Security-Policy:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "/admin*",
+  "Cache-Control: no-store",
+  "X-Robots-Tag: noindex, nofollow, noarchive"
+]) {
+  assert.ok(hostingHeaders.includes(directive), "hosting security headers must include " + directive);
+}
+assert.ok(hostingHeaders.includes("/assets/*") && hostingHeaders.includes("max-age=31536000, immutable"), "fingerprinted assets should use immutable caching");
+console.log("Hosting security checks passed: CSP, HSTS, clickjacking/MIME protections, admin no-store/noindex and immutable asset caching.");
+
