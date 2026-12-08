@@ -10,7 +10,7 @@ This document separates committed application code from account setup, live data
 - Static prerendering for 14 stable public routes, route metadata, canonical URLs, robots rules, static sitemap generation and `llms.txt`.
 - Public published-content APIs, article detail API and dynamic published-content sitemap endpoint.
 - Admin identity gate with Cloudflare Access JWT verification, D1 membership lookup and role-based permissions.
-- Admin dashboard metrics that count only verified active departments.
+- Admin dashboard metrics that count only verified active departments and enabled sources; disabled source candidates are excluded from source-health totals.
 - Protected department registry with pending candidate creation and human evidence-backed verification.
 - Protected source registry with disabled candidate creation and human-attested terms/robots policy review.
 - Source candidates remain disabled; reviewed disabled sources can be used for manual draft creation.
