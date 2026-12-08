@@ -28,6 +28,7 @@ This document separates committed application code from account setup, live data
 - GitHub Actions checkout/setup-node steps use v5; Worker tooling is on Wrangler v4 with matching Cloudflare Workers type definitions. CI security guards also verify Cloudflare Access JWT issuer, audience, RS256 algorithm, bounded token size, identity claims and active email-bound admin membership.
 - Public external destinations from API/database records are accepted only over HTTPS; unsafe HTTP, credential-bearing and malformed URLs are rejected.
 - Public search has an explicit accessible label, mobile navigation exposes its controlled menu relationship, and CI checks these accessibility/security invariants alongside the 14-route sitemap.
+- Public article and listing dates are formatted with Hindi/English India locales; date-only values are parsed in UTC to avoid timezone day shifts, and malformed/missing dates fall back to explicit unavailable labels.
 
 ## Database migrations
 
