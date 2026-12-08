@@ -5,12 +5,13 @@
 - Use Cloudflare Worker secrets for runtime credentials.
 - Rotate credentials immediately if exposed.
 
-## Admin access (required before launch)
-- Implement server-side authentication and MFA.
-- Enforce role-based access control on every privileged API route.
-- Use secure, HttpOnly, SameSite cookies; rotate sessions and protect state-changing requests against CSRF.
-- Require re-authentication for sensitive actions.
-- Log privileged actions without storing passwords, tokens or full personal data.
+## Admin access (implemented code; production setup still required)
+- The Worker verifies Cloudflare Access JWT signatures (RS256), issuer, audience and expiry; it then resolves the stable Access subject against an active D1 administrator record.
+- Every protected endpoint checks a server-side role permission. Browser-supplied roles are never trusted.
+- Put Cloudflare Access in front of both `/admin*` and `/api/admin/*`, enforce MFA in the Access policy, and test unauthenticated and inactive-member denial before launch.
+- State-changing admin requests require the configured same-origin value, JSON content type, bounded request bodies and endpoint-specific validation.
+- Privileged editorial, source-policy and department-verification transitions are audited. Never log passwords, bearer tokens, phone numbers or full personal data.
+- The repository does not implement its own cookie/session system or re-authentication prompt; rely on the configured Cloudflare Access session policy and do not describe MFA as active until the account policy is configured and verified.
 
 ## Ingestion safety
 - Only ingest public sources after reviewing their terms, robots policy and access limits.
@@ -27,6 +28,7 @@
 
 ## Launch checklist
 - Configure production origins and D1 database ID.
+- Configure Cloudflare Access application and MFA policy for the admin UI and API; provision the first active super-admin through a controlled D1 process.
 - Add WAF rules, rate limiting and Turnstile where appropriate.
 - Add backup/restore procedures and test restoration.
 - Run dependency and secret scans.
