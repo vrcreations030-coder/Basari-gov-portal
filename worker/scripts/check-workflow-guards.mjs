@@ -80,6 +80,9 @@ const checks = [
   ["administrator membership is active and email-bound", adminAuth.includes("admin.status !== \"active\"") && adminAuth.includes("admin.email.toLowerCase() !== payload.email.toLowerCase()")],
   ["public API exposes no state-changing method", worker.includes('request.method !== "GET" && request.method !== "POST" && request.method !== "PUT"') && worker.includes('if (request.method === "POST" && ![')],
   ["public content detail query is parameterized", worker.includes("WHERE c.slug = ? AND c.status = 'published'") && worker.includes('.bind(slug).first()')],
+  ["scheduled source monitor remains a no-op until SSRF controls ship", /async scheduled\([^]*?\)\s*\{[^}]*Scanner activation is intentionally blocked[^}]*\}/.test(worker) && !/async scheduled\([^]*?\)\s*\{[^}]*\bfetch\s*\(/.test(worker)],
+  ["source candidate records are always disabled and tied to exact verified department hostname", worker.includes("VALUES (?,?,?,?,?,?, 'pending',0,NULL,NULL)") && worker.includes("departmentUrl.hostname.toLowerCase() !== sourceUrl.hostname.toLowerCase()")],
+  ["no scheduled source scanning trigger is configured", !/^\[\[triggers\.crons\]\]/m.test(await readFile(new URL("../wrangler.toml", import.meta.url), "utf8"))],
 
 ];
 
