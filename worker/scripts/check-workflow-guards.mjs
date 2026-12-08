@@ -19,6 +19,8 @@ const checks = [
   ["NVIDIA assist endpoint is protected by content-draft permission", worker.includes('url.pathname === "/api/admin/ai/assist"') && worker.includes('requireAdminPermission(request, env, "content:draft")')],
   ["NVIDIA assist is same-origin and bounded", worker.includes('A same-origin request is required') && worker.includes("AI assist payload is too large")],
   ["NVIDIA assist requires a reviewed source and verified department", worker.includes("AI assistance requires a policy-reviewed source") && worker.includes("s.terms_reviewed_at") && worker.includes('source.verification_status !== "verified"') && worker.includes('source.is_active !== 1')],
+  ["NVIDIA assist requires explicit source access permission", worker.includes("policy_access_allowed !== 1")],
+  ["manual draft creation requires explicit source access permission", worker.includes("policy_access_allowed !== 1") && worker.includes("source_policy_reviews p WHERE p.source_id=s.id")],
   ["NVIDIA provider attempts are audited before billable calls", worker.indexOf("ai.assist_requested") >= 0 && worker.indexOf("ai.assist_requested") < worker.indexOf("await generateNvidiaAssist(")],
   ["NVIDIA assist is rate limited per administrator", worker.includes("ai.assist_requested") && worker.includes("datetime('now','-1 hour')") && worker.includes("maximum 5 requests")],
   ["NVIDIA assist never saves or publishes generated text", worker.includes("saved: false") && worker.includes("published: false") && worker.includes("human_review_required: true")],
