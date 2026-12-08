@@ -8,6 +8,7 @@ import CitizenDirectoryPanel from "./admin/CitizenDirectoryPanel";
 import LegalReadinessPanel from "./admin/LegalReadinessPanel";
 import CampaignPreviewPanel from "./admin/CampaignPreviewPanel";
 import MediaReadinessPanel from "./admin/MediaReadinessPanel";
+import RevenueReadinessPanel from "./admin/RevenueReadinessPanel";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -30,7 +31,7 @@ const modules:Module[] = [
  {id:"citizen",label:"Citizen services",group:"PORTAL CONTROL",description:"Tools, official apps, helplines and service directory.",icon:LifeBuoy,state:"Directory setup"},
  {id:"broadcast",label:"Alerts & broadcast",group:"PORTAL CONTROL",description:"Opt-in governance, protected delivery queue and provider readiness.",icon:MessageSquare,state:"Queue monitor built"},
  {id:"seo",label:"SEO command",group:"GROWTH & REVENUE",description:"Robots, static and published-content sitemap health; search indexing account setup.",icon:Globe2,state:"Partial"},
- {id:"revenue",label:"Revenue control",group:"GROWTH & REVENUE",description:"Ad placements, affiliate disclosures, sponsors and revenue reports.",icon:Wallet,state:"Planned"},
+ {id:"revenue",label:"Revenue control",group:"GROWTH & REVENUE",description:"Safe ad placement, affiliate disclosure and sponsor readiness.",icon:Wallet,state:"Readiness panel built · providers pending"},
  {id:"legal",label:"Legal & inbox",group:"GROWTH & REVENUE",description:"Public policy routes, corrections readiness and production compliance gates.",icon:FileCheck2,state:"Readiness panel built · policies incomplete"},
  {id:"system",label:"Security & system",group:"SYSTEM GOVERNANCE",description:"Access, roles, protected audit trail, database, backups and runtime settings.",icon:ShieldCheck,state:"Audit view built"}
 ];
@@ -143,6 +144,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
  if(module.id==="legal") return <LegalReadinessPanel/>;
  if(module.id==="campaigns") return <CampaignPreviewPanel/>;
  if(module.id==="media") return <MediaReadinessPanel/>;
+ if(module.id==="revenue") return <RevenueReadinessPanel/>;
  if(module.id==="content") return <ContentPanel/>;
  if(module.id==="broadcast") return <NotificationPanel/>;
  if(module.id==="seo") return <SeoPanel/>;
