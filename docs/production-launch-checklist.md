@@ -53,6 +53,7 @@ npx wrangler d1 create basari-gov-portal
 ## 5. Before announcing the portal
 
 - [ ] Confirm homepage, mobile navigation, language toggle, search, category pages and official links.
+- [ ] Review every citizen-directory destination and confirm current number, publisher, state availability and destination before production; the Admin directory panel is a curated read-only reference, not an automated link monitor.
 - [ ] Open `view-source:` for each of the 14 prerendered public routes and confirm route-specific title, description and visible main heading are present before JavaScript runs.
 - [ ] Confirm dynamic article detail pages render correctly after the published-content API responds; article-specific static prerendering is not part of the 14-route build.
 - [ ] Confirm there are no invented live metrics or unverified scheme/job records.
