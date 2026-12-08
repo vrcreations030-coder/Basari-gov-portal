@@ -1,6 +1,6 @@
 # BASARI Government Portal — build status
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 This document separates committed application code from account setup, live data onboarding and integrations that are not yet active.
 
@@ -18,6 +18,7 @@ This document separates committed application code from account setup, live data
 - Independent approve/reject decisions. Reviewer must differ from the draft creator.
 - Guarded publication. Publisher must differ from the approving reviewer; article body and a future next-review date are required.
 - Protected notification queue monitor. It does not expose phone numbers or send messages.
+- Read-only bilingual citizen-directory control panel covering the curated helpline, government-app and citizen-service reference links, with search/category filters and explicit manual-verification warnings.
 - SEO command checks robots.txt, static sitemap, llms.txt and the published-content sitemap.
 - System health panel performs read-only live checks against the Worker health endpoint and authenticated D1-backed admin summary; it clearly separates API response from database query success and does not claim backup/WAF readiness.
 - CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck, migration-to-canonical-schema consistency and editorial workflow security regression checks.
