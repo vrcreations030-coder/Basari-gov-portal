@@ -790,7 +790,7 @@ export default {
             JOIN source_registry s ON s.id = c.source_id
             JOIN government_units u ON u.id = c.unit_id
             WHERE c.id = ? AND c.status = 'drafted'
-              AND s.enabled = 1 AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
+              AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
               AND u.is_active = 1 AND u.verification_status = 'verified'
               AND EXISTS (SELECT 1 FROM audit_events creator WHERE creator.entity_id = c.id AND creator.action = 'content.draft_created' AND creator.actor_id IS NOT NULL AND creator.actor_id <> ?)
           `).bind(reviewId, auth.admin.id, decision, notes, reviewMatch[1], auth.admin.id),
@@ -887,7 +887,7 @@ export default {
               AND EXISTS (
                 SELECT 1 FROM source_registry s
                 JOIN government_units u ON u.id = content_items.unit_id
-                WHERE s.id = content_items.source_id AND s.enabled = 1
+                WHERE s.id = content_items.source_id
                   AND s.terms_reviewed_at IS NOT NULL AND s.robots_reviewed_at IS NOT NULL
                   AND u.is_active = 1 AND u.verification_status = 'verified'
               )
