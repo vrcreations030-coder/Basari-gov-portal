@@ -29,7 +29,7 @@ const modules:Module[] = [
  {id:"broadcast",label:"Alerts & broadcast",group:"PORTAL CONTROL",description:"Opt-in governance, protected delivery queue and provider readiness.",icon:MessageSquare,state:"Queue monitor built"},
  {id:"seo",label:"SEO command",group:"GROWTH & REVENUE",description:"Robots, static and published-content sitemap health; search indexing account setup.",icon:Globe2,state:"Partial"},
  {id:"revenue",label:"Revenue control",group:"GROWTH & REVENUE",description:"Ad placements, affiliate disclosures, sponsors and revenue reports.",icon:Wallet,state:"Planned"},
- {id:"legal",label:"Legal & inbox",group:"GROWTH & REVENUE",description:"Policies, corrections, contact messages and compliance records.",icon:FileCheck2,state:"Planned"},
+ {id:"legal",label:"Legal & inbox",group:"GROWTH & REVENUE",description:"Public policy routes, corrections readiness and production compliance gates.",icon:FileCheck2,state:"Readiness panel built · policies incomplete"},
  {id:"system",label:"Security & system",group:"SYSTEM GOVERNANCE",description:"Access, roles, protected audit trail, database, backups and runtime settings.",icon:ShieldCheck,state:"Audit view built"}
 ];
 const statusTone=(s:string)=>s==="Foundation"||s==="Partial"?"ready":s==="Not connected"||s==="Planned"?"pending":"setup";
