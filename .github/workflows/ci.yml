@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm ci
+      - run: npm install
       - run: npm audit --omit=dev
       - run: npm run test:sitemap
       - run: npm run typecheck
