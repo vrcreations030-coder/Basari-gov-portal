@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 
-const [worker, authz, schema, adminAuth] = await Promise.all([
+const [worker, authz, schema, adminAuth, aiAssist] = await Promise.all([
   readFile(new URL("../src/index.ts", import.meta.url), "utf8"),
   readFile(new URL("../src/authz.ts", import.meta.url), "utf8"),
   readFile(new URL("../schema.sql", import.meta.url), "utf8"),
-  readFile(new URL("../src/admin-auth.ts", import.meta.url), "utf8")
+  readFile(new URL("../src/admin-auth.ts", import.meta.url), "utf8"),
+  readFile(new URL("../src/ai-assist.ts", import.meta.url), "utf8")
 ]);
 
 const editorBlock = authz.match(/editor:\s*\[([\s\S]*?)\n  \],/);
@@ -14,6 +15,15 @@ const reviewerBlock = roleBlock("reviewer");
 const socialBlock = roleBlock("social_manager");
 const adsBlock = roleBlock("ads_manager");
 const checks = [
+  ["NVIDIA assist endpoint is protected by content-draft permission", worker.includes('url.pathname === "/api/admin/ai/assist"') && worker.includes('requireAdminPermission(request, env, "content:draft")')],
+  ["NVIDIA assist is same-origin and bounded", worker.includes('A same-origin request is required') && worker.includes("AI assist payload is too large")],
+  ["NVIDIA assist requires a reviewed source and verified department", worker.includes("AI assistance requires a policy-reviewed source") && worker.includes("s.terms_reviewed_at") && worker.includes("u.verification_status = 'verified'")],
+  ["NVIDIA assist is rate limited per administrator", worker.includes("ai.assist_requested") && worker.includes("datetime('now','-1 hour')") && worker.includes("maximum 5 requests")],
+  ["NVIDIA assist never saves or publishes generated text", worker.includes("saved: false") && worker.includes("published: false") && worker.includes("human_review_required: true")],
+  ["NVIDIA provider secret is server-side only", worker.includes("NVIDIA_API_KEY?: string") && !worker.includes("VITE_NVIDIA_API_KEY")],
+  ["NVIDIA client pins official endpoint and bounded generation", aiAssist.includes("https://integrate.api.nvidia.com/v1/chat/completions") && aiAssist.includes("max_tokens: 1800") && aiAssist.includes("AbortSignal.timeout(45000)")],
+  ["NVIDIA prompt treats source text as untrusted and forbids invented facts", aiAssist.includes("untrusted reference data") && aiAssist.includes("Never invent facts") && aiAssist.includes("[NOT STATED IN PROVIDED SOURCE]")],
+  ["NVIDIA provider failures do not expose upstream response bodies", aiAssist.includes("Do not return provider response bodies")],
   ["review route requires dedicated permission", worker.includes('requireAdminPermission(request, env, "content:review")')],
   ["review cannot be performed by draft creator", worker.includes("creator.actor_id <> ?")],
   ["review decision is restricted to approve/reject", worker.includes('!["approve", "reject"].includes(input.decision)')],
