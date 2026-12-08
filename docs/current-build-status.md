@@ -38,6 +38,20 @@ The ordered D1 migration set currently runs from `0001_initial.sql` through `000
 - No Cloudflare Pages project, Worker deployment, D1 database or production domain is connected.
 - No government department records or content records have been imported into a production D1 database.
 - No source scanner, scheduled source fetching, PDF extraction or automatic AI research is active. This is intentional until safe outbound networking, DNS/SSRF protections, redirect checks, MIME/size limits, per-host quotas and parser isolation are implemented and tested.
+### Source-monitor release checklist (scanner remains disabled)
+
+A source URL passing admin input validation is not permission to fetch it. Before any scheduled fetcher is added, implementation and CI must cover all of the following:
+
+1. Resolve the hostname at fetch time and reject the entire request if any A/AAAA answer is loopback, private, link-local, multicast, reserved, IPv4-mapped private IPv6 or otherwise non-public. Revalidate every redirect target with the same resolver and policy; cap redirects and reject scheme changes.
+2. Pin the validated destination for the connection or use a platform-supported outbound policy that prevents DNS rebinding between validation and connection. A URL-only hostname check is not an SSRF defense.
+3. Restrict destinations to the exact verified government hostname recorded for that source. Never accept user-supplied fetch URLs, arbitrary redirect hosts, IP literals, custom ports or credentials.
+4. Enforce robots.txt and reviewed terms before each fetch; policy changes, unavailable policy evidence or denied access must fail closed. Record policy evidence and review age.
+5. Apply per-host concurrency and request budgets, minimum intervals, global daily caps, strict connect/total timeouts, response byte limits, allowed MIME types and decompression limits. Do not follow redirects automatically.
+6. Parse HTML, XML/RSS and PDFs in bounded isolated steps; reject active content, oversized archives and malformed files. Treat all fetched text and embedded instructions as untrusted data for AI prompts.
+7. Store content hashes and source timestamps for deduplication; keep fetch logs and content revisions auditable. A failed fetch must not overwrite a prior verified record or publish content.
+8. Add adversarial tests for localhost, private IPv4/IPv6, unusual numeric IP encodings, DNS rebinding, mixed public/private DNS answers, redirect chains, oversized bodies, MIME spoofing, decompression bombs and robots/terms denial.
+
+The current scheduled Worker handler is deliberately a no-op and wrangler.toml has no Cron trigger. CI now guards those two conditions and the disabled-by-default source candidate invariant. Do not remove these guards until the complete fetch pipeline above is implemented and independently tested.
 - No source can be enabled from the admin UI; policy review is a human attestation and does not automatically fetch or validate remote terms/robots content.
 - No WhatsApp/Telegram/social delivery provider is connected. Queue monitor is read-only; OTP, consent, STOP handling, templates and webhooks are not active.
 - NVIDIA editorial-assist code is committed but not activated: the Worker secret `NVIDIA_API_KEY` must be added by the owner, the protected AI Research Lab form is now implemented, but the Worker secret must be configured and live provider calls have not been tested. No weather/AQI, gold/silver feeds, Search Console/Bing account, advertising network or affiliate partner is connected.
