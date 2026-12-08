@@ -1,12 +1,18 @@
 import { readFile } from "node:fs/promises";
 
-const [worker, authz, schema] = await Promise.all([
+const [worker, authz, schema, adminAuth] = await Promise.all([
   readFile(new URL("../src/index.ts", import.meta.url), "utf8"),
   readFile(new URL("../src/authz.ts", import.meta.url), "utf8"),
-  readFile(new URL("../schema.sql", import.meta.url), "utf8")
+  readFile(new URL("../schema.sql", import.meta.url), "utf8"),
+  readFile(new URL("../src/admin-auth.ts", import.meta.url), "utf8")
 ]);
 
 const editorBlock = authz.match(/editor:\s*\[([\s\S]*?)\n  \],/);
+const roleBlock = (role) => authz.match(new RegExp(role + ':\\s*\\[([\\s\\S]*?)\\n  \\],'));
+const researcherBlock = roleBlock("researcher");
+const reviewerBlock = roleBlock("reviewer");
+const socialBlock = roleBlock("social_manager");
+const adsBlock = roleBlock("ads_manager");
 const checks = [
   ["review route requires dedicated permission", worker.includes('requireAdminPermission(request, env, "content:review")')],
   ["review cannot be performed by draft creator", worker.includes("creator.actor_id <> ?")],
@@ -23,6 +29,11 @@ const checks = [
   ["review event table exists in canonical schema", schema.includes("CREATE TABLE IF NOT EXISTS content_review_events (")],
   ["source policy evidence table exists in canonical schema", schema.includes("CREATE TABLE IF NOT EXISTS source_policy_reviews (")],
   ["editor permission does not grant source management", Boolean(editorBlock) && !editorBlock[1].includes('"sources:manage"')],
+  ["researcher cannot review or publish content", Boolean(researcherBlock) && !researcherBlock[1].includes('"content:review"') && !researcherBlock[1].includes('"content:publish"')],
+  ["reviewer cannot draft or publish content", Boolean(reviewerBlock) && !reviewerBlock[1].includes('"content:draft"') && !reviewerBlock[1].includes('"content:publish"')],
+  ["social manager cannot manage source registry or publish content", Boolean(socialBlock) && !socialBlock[1].includes('"sources:manage"') && !socialBlock[1].includes('"content:publish"')],
+  ["ads manager cannot access content or source management", Boolean(adsBlock) && !adsBlock[1].includes('"content:read"') && !adsBlock[1].includes('"sources:manage"')],
+  ["administrator role is validated before permission evaluation", adminAuth.includes("!isAdminRole(admin.role)") && adminAuth.includes("hasPermission(result.admin.role as Parameters<typeof hasPermission>[0], permission)")],
 
   ["source policy review requires HTTPS terms and robots URLs", worker.includes('terms.protocol !== "https:"') && worker.includes('robots.protocol !== "https:"')],
   ["source policy review binds evidence to the exact source hostname", worker.includes('terms.hostname.toLowerCase() !== base.hostname.toLowerCase()') && worker.includes('robots.hostname.toLowerCase() !== base.hostname.toLowerCase()')],
