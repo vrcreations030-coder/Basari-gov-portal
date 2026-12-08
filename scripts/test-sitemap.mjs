@@ -39,7 +39,7 @@ assert.ok(publicSite.includes('publisher: "Ministry of Electronics and IT"'), "g
 assert.ok(publicSite.includes('publisher: "NPCI"'), "BHIM listing must identify its publisher");
 const helplineBlock = publicSite.match(/const helplineEntries = \[([\s\S]*?)\n\];/);
 assert.ok(helplineBlock, "helpline directory data must be present");
-const helplineRows = helplineBlock[1].split("\\n").filter((line) => line.trim().startsWith("{ number:"));
+const helplineRows = helplineBlock[1].split("\n").filter((line) => line.trim().startsWith("{ number:"));
 assert.ok(helplineRows.length >= 8, "helpline directory should retain its curated entries");
 for (const row of helplineRows) {
   assert.match(row, /number: "\\d+"/, "each helpline must have a numeric contact");
@@ -51,7 +51,7 @@ for (const row of helplineRows) {
 }
 const appBlock = publicSite.match(/const governmentApps = \[([\s\S]*?)\n\];/);
 assert.ok(appBlock, "government app directory data must be present");
-const appRows = appBlock[1].split("\\n").filter((line) => line.trim().startsWith("{ name:"));
+const appRows = appBlock[1].split("\n").filter((line) => line.trim().startsWith("{ name:"));
 assert.ok(appRows.length >= 7, "government app directory should retain its curated entries");
 for (const row of appRows) {
   assert.match(row, /purpose: "[^"]+"/, "each government app must explain its purpose in English");
