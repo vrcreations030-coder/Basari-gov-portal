@@ -44,7 +44,8 @@ export default function CampaignPreviewPanel() {
     return ()=>controller.abort();
   },[region,refresh]);
   const filteredItems=useMemo(()=>{const query=search.trim().toLocaleLowerCase();if(!query)return items;return items.filter(item=>[item.title,item.title_hi,item.summary,item.summary_hi,item.content_type,item.slug].some(value=>value?.toLocaleLowerCase().includes(query)));},[items,search]);
-  const current=useMemo(()=>filteredItems.find(item=>item.id===selected)||filteredItems[0]||null,[filteredItems,selected]);
+  useEffect(()=>{if(!filteredItems.some(item=>item.id===selected))setSelected(filteredItems[0]?.id||"");},[filteredItems,selected]);
+  const current=useMemo(()=>filteredItems.find(item=>item.id===selected)||null,[filteredItems,selected]);
   const articleUrl=current?(current.content_type==="scheme"?"/yojana/":"/news/")+encodeURIComponent(current.slug)+"/":"";
   const previewTitle=current?(language==="hi"?(current.title_hi||current.title):current.title):"";
   const previewSummary=current?(language==="hi"?(current.summary_hi||current.summary):current.summary):"";
