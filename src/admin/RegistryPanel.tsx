@@ -186,7 +186,7 @@ export default function RegistryPanel({ initialMode = "departments" }: { initial
   });
   const filteredDepartments = departments.filter(department => {
     const matchesSearch = !normalizedSearch || [department.name_en, department.name_hi, department.unit_type, department.official_url, department.level, department.state_code].some(value => String(value ?? "").toLocaleLowerCase().includes(normalizedSearch));
-    const matchesStatus = statusFilter === "all" || (statusFilter === "verified" ? department.verification_status === "verified" : statusFilter === "pending" ? ["pending", "needs_review"].includes(department.verification_status) : statusFilter === "inactive" ? department.is_active !== 1 : department.verification_status === statusFilter);
+    const matchesStatus = statusFilter === "all" || (statusFilter === "verified" ? department.verification_status === "verified" : statusFilter === "pending" ? department.verification_status === "pending" : statusFilter === "inactive" ? department.is_active !== 1 || department.verification_status === "inactive" : department.verification_status === statusFilter);
     const matchesRegion = regionFilter === "all" || (regionFilter === "central" ? department.level === "central" : department.state_code === regionFilter);
     return matchesSearch && matchesStatus && matchesRegion;
   });
