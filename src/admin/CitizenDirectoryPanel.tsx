@@ -21,7 +21,13 @@ const entries: Entry[] = [
   {category:"Citizen service",name:"EPFO / UAN",detail:"Member, PF and pension services",publisher:"Employees' Provident Fund Organisation",url:"https://www.epfindia.gov.in/",note:"Users must complete transactions on the official portal."},
   {category:"Citizen service",name:"Voter services",detail:"Electoral registration and voter services",publisher:"Election Commission of India",url:"https://voters.eci.gov.in/",note:"Official voter services portal."},
   {category:"Citizen service",name:"Passport Seva",detail:"Passport application and status services",publisher:"Ministry of External Affairs",url:"https://www.passportindia.gov.in/",note:"Official passport portal."},
-  {category:"Citizen service",name:"PAN information",detail:"PAN information and authorized application routes",publisher:"Income Tax Department",url:"https://www.incometaxindia.gov.in/en/pan",note:"Do not direct users to unofficial agents."}
+  {category:"Citizen service",name:"PAN information",detail:"PAN information and authorized application routes",publisher:"Income Tax Department",url:"https://www.incometaxindia.gov.in/en/pan",note:"Do not direct users to unofficial agents."},
+  {category:"Citizen service",name:"NFSA / Ration",detail:"Food security and ration-card information",publisher:"Department of Food and Public Distribution",url:"https://nfsa.gov.in/",note:"State-specific ration services may use separate official portals."},
+  {category:"Citizen service",name:"PM-KISAN",detail:"Farmer scheme information and beneficiary services",publisher:"Department of Agriculture and Farmers Welfare",url:"https://pmkisan.gov.in/",note:"Check current eligibility and status only on the official portal."},
+  {category:"Citizen service",name:"MP Bhulekh",detail:"Madhya Pradesh land-record portal",publisher:"Government of Madhya Pradesh",url:"https://mpbhulekh.gov.in/",note:"Verify district and record details on the official state portal."},
+  {category:"Citizen service",name:"UP Bhulekh",detail:"Uttar Pradesh land-record portal",publisher:"Government of Uttar Pradesh",url:"https://upbhulekh.gov.in/",note:"Verify district and record details on the official state portal."},
+  {category:"Citizen service",name:"CPGRAMS",detail:"Central government public grievance portal",publisher:"Department of Administrative Reforms and Public Grievances",url:"https://pgportal.gov.in/",note:"Use the portal for grievance submission and tracking."},
+  {category:"Citizen service",name:"ABHA / ABDM",detail:"Ayushman Bharat Digital Mission health account portal",publisher:"National Health Authority",url:"https://abha.abdm.gov.in/",note:"Review privacy information before creating or sharing a health account."}
 ];
 
 export default function CitizenDirectoryPanel() {
