@@ -7,6 +7,7 @@ This document separates committed application code from account setup, live data
 ## Built in the repository
 
 - Responsive bilingual public portal shell for Central Government, Madhya Pradesh and Uttar Pradesh.
+- Public portal visual refresh aligned to the approved BASARI concept: navy-blue and white identity, gold/saffron accents, brighter hero/search area, clearer category and service cards, and a deep-blue branded footer; existing bilingual, accessibility and data-integrity behavior is preserved.
 - Static prerendering for 14 stable public routes, route metadata, canonical URLs, robots rules, static sitemap generation and `llms.txt`.
 - Public published-content APIs, article detail API and dynamic published-content sitemap endpoint.
 - Admin identity gate with Cloudflare Access JWT verification, D1 membership lookup and role-based permissions; dashboard correctly presents Access policy and MFA setup as pending until configured.
