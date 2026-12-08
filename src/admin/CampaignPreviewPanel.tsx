@@ -5,6 +5,22 @@ import { apiUrl } from "../api";
 type Item = { id:string; title:string; title_hi?:string|null; slug:string; summary?:string|null; summary_hi?:string|null; content_type:string; official_source_url:string; announcement_date?:string|null; state_code?:string|null; level:string };
 type Region = "ALL"|"CENTRAL"|"MP"|"UP";
 
+function formatCampaignDate(value: string | null | undefined): string {
+  if (!value) return "Date unavailable";
+  const dateOnly = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|[T ])/.exec(value);
+  let date: Date;
+  if (dateOnly) {
+    const year = Number(dateOnly[1]), month = Number(dateOnly[2]), day = Number(dateOnly[3]);
+    date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "Date unavailable";
+  } else {
+    const timestamp = Date.parse(value);
+    if (!Number.isFinite(timestamp)) return "Date unavailable";
+    date = new Date(timestamp);
+  }
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+}
+
 export default function CampaignPreviewPanel() {
   const [items,setItems]=useState<Item[]>([]);
   const [loading,setLoading]=useState(true);
@@ -29,7 +45,7 @@ export default function CampaignPreviewPanel() {
   return <section className="cc-campaign-panel">
     <header className="cc-campaign-head"><div><span>HOMEPAGE EDITORIAL PREVIEW</span><h2>Verified content campaign preview</h2><p>Choose from already published records and inspect how a featured story could be presented. This is a preview only; no homepage slot, ticker or schedule is written.</p></div><Megaphone size={24}/></header>
     <div className="cc-campaign-toolbar"><label>Region <select value={region} onChange={event=>setRegion(event.target.value as Region)}><option value="ALL">All regions</option><option value="CENTRAL">Central</option><option value="MP">Madhya Pradesh</option><option value="UP">Uttar Pradesh</option></select></label><button type="button" onClick={()=>setRefresh(value=>value+1)} disabled={loading}><RefreshCw size={14}/> Refresh published records</button><span>{items.length} records loaded</span></div>
-    {loading?<p className="cc-campaign-empty">Loading published records…</p>:error?<div className="cc-campaign-warning"><AlertTriangle size={16}/>{error}. Confirm the Worker API is deployed and available.</div>:items.length===0?<div className="cc-campaign-empty"><ShieldCheck size={20}/> No published records are available for this region. Drafts and unverified records are intentionally excluded.</div>:<div className="cc-campaign-layout"><div className="cc-campaign-list"><b>Published story candidates</b>{items.map(item=><button type="button" key={item.id} className={selected===item.id?"active":""} onClick={()=>setSelected(item.id)}><span>{item.content_type.replace("_"," ").toUpperCase()}</span><strong>{item.title}</strong><small>{item.level} · {item.announcement_date||"Date not supplied"}</small></button>)}</div><div className="cc-campaign-preview"><div className="cc-campaign-preview-label"><Star size={14}/> FEATURED STORY PREVIEW</div>{current&&<><span className="cc-campaign-type">{current.content_type.replace("_"," ").toUpperCase()}</span><h3>{current.title}</h3><p>{current.summary||"No summary was supplied in the published record."}</p><small>{current.level} · {current.announcement_date||"Announcement date unavailable"}</small><a href={articleUrl} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={13}/></a></>}</div></div>}
+    {loading?<p className="cc-campaign-empty">Loading published records…</p>:error?<div className="cc-campaign-warning"><AlertTriangle size={16}/>{error}. Confirm the Worker API is deployed and available.</div>:items.length===0?<div className="cc-campaign-empty"><ShieldCheck size={20}/> No published records are available for this region. Drafts and unverified records are intentionally excluded.</div>:<div className="cc-campaign-layout"><div className="cc-campaign-list"><b>Published story candidates</b>{items.map(item=><button type="button" key={item.id} className={selected===item.id?"active":""} onClick={()=>setSelected(item.id)}><span>{item.content_type.replace("_"," ").toUpperCase()}</span><strong>{item.title}</strong><small>{item.level} · {formatCampaignDate(item.announcement_date)}</small></button>)}</div><div className="cc-campaign-preview"><div className="cc-campaign-preview-label"><Star size={14}/> FEATURED STORY PREVIEW</div>{current&&<><span className="cc-campaign-type">{current.content_type.replace("_"," ").toUpperCase()}</span><h3>{current.title}</h3><p>{current.summary||"No summary was supplied in the published record."}</p><small>{current.level} · {formatCampaignDate(current.announcement_date)}</small><a href={articleUrl} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={13}/></a></>}</div></div>}
     <div className="cc-campaign-warning"><ShieldCheck size={16}/><span>Only published records are eligible for preview. Do not imply government endorsement. Breaking notices need verified dates, explicit expiry and a separate editorial approval workflow before scheduling.</span></div>
   </section>;
 }
