@@ -1,0 +1,35 @@
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, ExternalLink, Megaphone, RefreshCw, ShieldCheck, Star } from "lucide-react";
+import { apiUrl } from "../api";
+
+type Item = { id:string; title:string; title_hi?:string|null; slug:string; summary?:string|null; summary_hi?:string|null; content_type:string; official_source_url:string; announcement_date?:string|null; state_code?:string|null; level:string };
+type Region = "ALL"|"CENTRAL"|"MP"|"UP";
+
+export default function CampaignPreviewPanel() {
+  const [items,setItems]=useState<Item[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [region,setRegion]=useState<Region>("ALL");
+  const [selected,setSelected]=useState("");
+  const [refresh,setRefresh]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setLoading(true); setError("");
+    const params=new URLSearchParams({limit:"50"});
+    if(region!=="ALL") params.set("region",region);
+    fetch(apiUrl("/api/v1/content?"+params.toString()),{signal:controller.signal,headers:{Accept:"application/json"}})
+      .then(async response=>{if(!response.ok) throw new Error("Published records are not available"); return response.json() as Promise<{items?:Item[]}>;})
+      .then(data=>{const rows=Array.isArray(data.items)?data.items:[];setItems(rows);setSelected(current=>rows.some(row=>row.id===current)?current:rows[0]?.id||"");})
+      .catch(err=>{if(!controller.signal.aborted){setItems([]);setError(err instanceof Error?err.message:"Could not load published records");}})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return ()=>controller.abort();
+  },[region,refresh]);
+  const current=useMemo(()=>items.find(item=>item.id===selected)||null,[items,selected]);
+  const articleUrl=current?(current.content_type==="scheme"?"/yojana/":"/news/")+encodeURIComponent(current.slug)+"/":"";
+  return <section className="cc-campaign-panel">
+    <header className="cc-campaign-head"><div><span>HOMEPAGE EDITORIAL PREVIEW</span><h2>Verified content campaign preview</h2><p>Choose from already published records and inspect how a featured story could be presented. This is a preview only; no homepage slot, ticker or schedule is written.</p></div><Megaphone size={24}/></header>
+    <div className="cc-campaign-toolbar"><label>Region <select value={region} onChange={event=>setRegion(event.target.value as Region)}><option value="ALL">All regions</option><option value="CENTRAL">Central</option><option value="MP">Madhya Pradesh</option><option value="UP">Uttar Pradesh</option></select></label><button type="button" onClick={()=>setRefresh(value=>value+1)} disabled={loading}><RefreshCw size={14}/> Refresh published records</button><span>{items.length} records loaded</span></div>
+    {loading?<p className="cc-campaign-empty">Loading published records…</p>:error?<div className="cc-campaign-warning"><AlertTriangle size={16}/>{error}. Confirm the Worker API is deployed and available.</div>:items.length===0?<div className="cc-campaign-empty"><ShieldCheck size={20}/> No published records are available for this region. Drafts and unverified records are intentionally excluded.</div>:<div className="cc-campaign-layout"><div className="cc-campaign-list"><b>Published story candidates</b>{items.map(item=><button type="button" key={item.id} className={selected===item.id?"active":""} onClick={()=>setSelected(item.id)}><span>{item.content_type.replace("_"," ").toUpperCase()}</span><strong>{item.title}</strong><small>{item.level} · {item.announcement_date||"Date not supplied"}</small></button>)}</div><div className="cc-campaign-preview"><div className="cc-campaign-preview-label"><Star size={14}/> FEATURED STORY PREVIEW</div>{current&&<><span className="cc-campaign-type">{current.content_type.replace("_"," ").toUpperCase()}</span><h3>{current.title}</h3><p>{current.summary||"No summary was supplied in the published record."}</p><small>{current.level} · {current.announcement_date||"Announcement date unavailable"}</small><a href={articleUrl} target="_blank" rel="noopener noreferrer">Open public article <ExternalLink size={13}/></a></>}</div></div>}
+    <div className="cc-campaign-warning"><ShieldCheck size={16}/><span>Only published records are eligible for preview. Do not imply government endorsement. Breaking notices need verified dates, explicit expiry and a separate editorial approval workflow before scheduling.</span></div>
+  </section>;
+}
