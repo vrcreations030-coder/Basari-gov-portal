@@ -44,7 +44,7 @@ const checks = [
   ["revision history reads require content-read permission", worker.includes('requireAdminPermission(request, env, "content:read")') && worker.includes('url.pathname.match(/^\\/api\\/admin\\/content\\/([A-Za-z0-9_-]{1,128})\\/revisions$/)')],
   ["audit trail reads require audit-read permission", worker.includes('url.pathname === "/api/admin/audit"') && worker.includes('requireAdminPermission(request, env, "audit:read")')],
   ["notification queue reads require alerts-read permission", worker.includes('url.pathname === "/api/admin/notifications"') && worker.includes('requireAdminPermission(request, env, "alerts:read")')],
-  ["all admin writes reject missing or foreign Origin headers", (worker.match(/if \(origin !== env\\.ALLOWED_ORIGIN\)/g) ?? []).length >= 6],
+  ["all admin writes reject missing or foreign Origin headers", worker.split("if (origin !== env.ALLOWED_ORIGIN)").length - 1 >= 6],
   ["public article detail endpoint exposes published records only", worker.includes("c.slug = ? AND c.status = 'published' AND u.is_active = 1")],
   ["public content listing exposes published records only", worker.includes("WHERE c.status = 'published'") && worker.includes("AND u.is_active = 1")],
   ["admin method allowlist rejects unsupported verbs", worker.includes('request.method !== "GET" && request.method !== "POST" && request.method !== "PUT"')],
