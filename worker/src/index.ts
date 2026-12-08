@@ -385,8 +385,9 @@ export default {
         if (officialUrl.protocol !== "https:" || officialUrl.username || officialUrl.password || officialUrl.port ||
             officialUrl.search || officialUrl.hash || !host.includes(".") || host.endsWith(".") ||
             host === "localhost" || host.endsWith(".local") || host.includes(":") ||
-            host.split(".").some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) throw new Error("Invalid public HTTPS website");
-      } catch { return response({ error: "Official website must use a valid public HTTPS hostname without credentials or a custom port; verification evidence must come from a .gov.in or .nic.in site" }, 400, origin); }
+            !(host.endsWith(".gov.in") || host.endsWith(".nic.in")) ||
+            host.split(".").some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) throw new Error("Invalid official government hostname");
+      } catch { return response({ error: "Official website must be an HTTPS .gov.in or .nic.in hostname without credentials or a custom port" }, 400, origin); }
       const parentId = typeof input.parent_id === "string" ? input.parent_id : null;
       if (parentId) {
         const parent = await env.DB.prepare("SELECT id, level, state_code, is_active FROM government_units WHERE id=? LIMIT 1")
