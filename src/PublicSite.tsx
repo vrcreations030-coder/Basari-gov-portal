@@ -10,7 +10,7 @@ type GovernmentUnit = { id: string; level: string; state_code: string | null; un
 function formatDisplayDate(value: string | null | undefined, language: Language): string | null {
   if (!value) return null;
   let date: Date;
-  const dateOnly = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(value);
   if (dateOnly) {
     const year = Number(dateOnly[1]);
     const month = Number(dateOnly[2]);
