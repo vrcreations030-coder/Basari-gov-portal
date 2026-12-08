@@ -324,7 +324,7 @@ export default {
                  (SELECT p.review_notes FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_review_notes,
                  (SELECT p.reviewed_at FROM source_policy_reviews p WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_reviewed_at,
                  (SELECT a.email FROM source_policy_reviews p JOIN admin_members a ON a.id=p.reviewer_id WHERE p.source_id=s.id ORDER BY p.reviewed_at DESC LIMIT 1) AS policy_reviewer_email,
-                 u.name_en AS department_name, u.level, u.state_code
+                 u.name_en AS department_name, u.level, u.state_code, u.is_active AS department_active, u.verification_status AS department_verification_status
           FROM source_registry s
           JOIN government_units u ON u.id = s.unit_id
           ORDER BY s.enabled DESC, s.health_status, s.source_name
