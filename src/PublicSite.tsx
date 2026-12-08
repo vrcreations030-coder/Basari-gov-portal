@@ -197,6 +197,7 @@ export default function PublicSite() {
   useEffect(() => {
     if (!articleSlug) { setArticleItem(null); return; }
     const controller = new AbortController();
+    setArticleItem(null);
     setArticleLoading(true);
     fetch(apiUrl(`/api/v1/content/${encodeURIComponent(articleSlug)}`), { signal: controller.signal, headers: { Accept: "application/json" } })
       .then(async (res) => { if (!res.ok) throw new Error("Article unavailable"); return res.json() as Promise<{ item?: PublishedItem }>; })
