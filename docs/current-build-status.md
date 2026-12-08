@@ -32,6 +32,7 @@ This document separates committed application code from account setup, live data
 - GitHub Actions checkout/setup-node steps use v5; Worker tooling is on Wrangler v4 with matching Cloudflare Workers type definitions. CI security guards also verify Cloudflare Access JWT issuer, audience, RS256 algorithm, bounded token size, identity claims and active email-bound admin membership.
 - Public external destinations from API/database records are accepted only over HTTPS; unsafe HTTP, credential-bearing and malformed URLs are rejected.
 - Public search has an explicit accessible label, mobile navigation exposes its controlled menu relationship, and CI checks these accessibility/security invariants alongside the 14-route sitemap.
+- Frontend CI regression checks now also guard the privacy notice's disclosures (local browser preferences, inactive account/alert/payment features and incomplete-policy warning), bilingual citizen-service descriptions/search, and helpline availability caveats.
 - Public article and listing dates are formatted with Hindi/English India locales; date-only values are parsed in UTC to avoid timezone day shifts, and malformed/missing dates fall back to explicit unavailable labels.
 - Dynamic article navigation clears the previous article immediately before loading a new slug, preventing stale content from briefly appearing under a different article URL.
 - Search result cards now respect the selected Hindi/English language for both title and summary, matching the bilingual public listing pages.
