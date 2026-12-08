@@ -25,6 +25,8 @@ This document separates committed application code from account setup, live data
 - SEO command checks robots.txt, static sitemap, llms.txt and the published-content sitemap, validating basic response content and file structure rather than trusting HTTP status alone.
 - System health panel performs read-only live checks against the Worker health endpoint and authenticated D1-backed admin summary; it clearly separates API response from database query success and does not claim backup/WAF readiness.
 - CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck, migration-to-canonical-schema consistency and editorial workflow security regression checks.
+- Public external destinations from API/database records are accepted only over HTTPS; unsafe HTTP, credential-bearing and malformed URLs are rejected.
+- Public search has an explicit accessible label, mobile navigation exposes its controlled menu relationship, and CI checks these accessibility/security invariants alongside the 14-route sitemap.
 
 ## Database migrations
 
