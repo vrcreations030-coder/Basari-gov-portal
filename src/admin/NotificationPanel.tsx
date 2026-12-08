@@ -5,7 +5,7 @@ import { apiUrl } from "../api";
 type QueueCount = { channel: string; status: string; total: number };
 function formatQueueDate(value: string | null | undefined): string {
   if (!value) return "Not available";
-  const dateOnly = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|[T ])/.exec(value);
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(value);
   const date = dateOnly
     ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
     : new Date(value);
