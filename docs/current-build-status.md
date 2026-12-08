@@ -24,7 +24,8 @@ This document separates committed application code from account setup, live data
 - Research Lab opens the protected source registry so authorized admins can add disabled source candidates and record manual terms/robots attestations; it does not run a scanner.
 - SEO command checks robots.txt, static sitemap, llms.txt and the published-content sitemap, validating basic response content and file structure rather than trusting HTTP status alone.
 - System health panel performs read-only live checks against the Worker health endpoint and authenticated D1-backed admin summary; it clearly separates API response from database query success and does not claim backup/WAF readiness.
-- CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck, migration-to-canonical-schema consistency and editorial workflow security regression checks.
+- CI checks frontend sitemap tests, frontend typecheck/build, Worker dependency audit/typecheck, migration-to-canonical-schema consistency and editorial workflow security regression checks. Latest successful CI run: both frontend and Worker jobs passed; Worker dependency installation reported zero vulnerabilities, and production dependency audits reported zero vulnerabilities.
+- GitHub Actions checkout/setup-node steps use v5; Worker tooling is on Wrangler v4 with matching Cloudflare Workers type definitions. CI security guards also verify Cloudflare Access JWT issuer, audience, RS256 algorithm, bounded token size, identity claims and active email-bound admin membership.
 - Public external destinations from API/database records are accepted only over HTTPS; unsafe HTTP, credential-bearing and malformed URLs are rejected.
 - Public search has an explicit accessible label, mobile navigation exposes its controlled menu relationship, and CI checks these accessibility/security invariants alongside the 14-route sitemap.
 
