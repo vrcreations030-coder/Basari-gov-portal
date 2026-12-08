@@ -3,6 +3,7 @@ import ContentPanel from "./admin/ContentPanel";
 import AuditPanel from "./admin/AuditPanel";
 import NotificationPanel from "./admin/NotificationPanel";
 import SeoPanel from "./admin/SeoPanel";
+import SystemHealthPanel from "./admin/SystemHealthPanel";
 import { apiUrl } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -143,6 +144,7 @@ function ModuleView({module,onGo}:{module:Module;onGo:(id:ModuleId)=>void}){
    <div className="cc-module-grid">{rows.map((r,i)=><article key={r.title}><div className="cc-module-card-top"><span><r.icon size={18}/></span><small>CONTROL {String(i+1).padStart(2,"0")}</small></div><h3>{r.title}</h3><p>{r.desc}</p><div className="cc-module-status"><i/>{r.status}</div><button disabled title="This control becomes available after its service and security requirements are met">Configure when ready <LockKeyhole size={13}/></button></article>)}</div>
    <div className="cc-module-warning"><AlertTriangle size={17}/><span><b>Production gate:</b> Source scanning and outbound notifications remain disabled until safe networking, provider credentials, Access/MFA, D1 backups and monitoring are configured and tested. Guarded publication requires independent review and a separate publisher identity.</span></div>
   </section>
+  <SystemHealthPanel/>
   <AuditPanel/>
  </>;
  return <section className="cc-module-page"><div className="cc-module-banner"><div className="cc-module-symbol"><module.icon size={23}/></div><div><span>CONTROL MODULE</span><h2>{module.label}</h2><p>{module.description}</p></div><i className={"cc-state "+statusTone(module.state)}>{module.state}</i></div><div className="cc-module-toolbar"><div><b>Control surfaces</b><small>Actions remain disabled until required services and permissions are configured.</small></div><button className="cc-btn subtle" onClick={()=>onGo("overview")}><LayoutDashboard size={15}/> Back to overview</button></div><div className="cc-module-grid">{rows.map((r,i)=><article key={r.title}><div className="cc-module-card-top"><span><r.icon size={18}/></span><small>MODULE {String(i+1).padStart(2,"0")}</small></div><h3>{r.title}</h3><p>{r.desc}</p><div className="cc-module-status"><i/>{r.status}</div><button disabled title="This control becomes available after its service and security requirements are met">Configure when ready <LockKeyhole size={13}/></button></article>)}</div><div className="cc-module-warning"><AlertTriangle size={17}/><span><b>Control safety:</b> This module is a management surface blueprint, not a claim that external integrations are active. No outbound messages, publishing, payments or destructive operations can run from this screen yet.</span></div></section>;
