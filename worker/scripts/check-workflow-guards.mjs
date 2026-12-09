@@ -67,6 +67,7 @@ const checks = [
   ["department verification requires a dedicated permission", worker.includes('requireAdminPermission(request, env, "departments:manage")') && worker.includes("government_unit_verifications")],
   ["department candidate creation is same-origin and bounded", worker.includes('if (origin !== env.ALLOWED_ORIGIN)') && worker.includes("Department candidate payload is too large")],
   ["department verification records an audit event", worker.includes("'department.verified','government_unit'")],
+  ["department registry exposes count of retained verification evidence records", worker.includes("AS verification_count") && worker.includes("COUNT(*) FROM government_unit_verifications v WHERE v.unit_id=government_units.id") && registryPanel.includes("department.verification_count ?? 1")],
   ["admin identity endpoint requires dashboard permission", worker.includes('url.pathname === "/api/admin/me"') && worker.includes('requireAdminPermission(request, env, "dashboard:read")')],
   ["admin summary endpoint requires dashboard permission", worker.includes('url.pathname === "/api/admin/summary"') && worker.includes('requireAdminPermission(request, env, "dashboard:read")')],
   ["source registry reads require source-read permission", worker.includes('url.pathname === "/api/admin/sources"') && worker.includes('requireAdminPermission(request, env, "sources:read")')],
