@@ -29,6 +29,16 @@ function auditActionLabel(action: string) {
   return AUDIT_ACTION_LABELS[action] ?? { label: action.replaceAll(".", " ").replaceAll("_", " "), group: "Other activity" };
 }
 
+function formatAuditTimestamp(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "Time unavailable";
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata"
+  }).format(date);
+}
+
 export default function AuditPanel() {
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [action, setAction] = useState("");
@@ -85,7 +95,7 @@ export default function AuditPanel() {
       : state === "error" ? <div className="cc-audit-empty error">{message}</div>
       : events.length === 0 ? <div className="cc-audit-empty"><ShieldCheck size={22}/><b>No audit events recorded</b><span>No recorded events match the current filters. Clear the filters or refresh to check the full retained audit history. Events appear only after real administrative actions; sample activity is never inserted.</span></div>
       : <div className="cc-audit-list">{events.map(event => <article key={event.id}>
-        <div className="cc-audit-event-top"><div><b>{auditActionLabel(event.action).label}</b><small>{event.action} · {auditActionLabel(event.action).group}</small></div><time>{event.created_at}</time></div>
+        <div className="cc-audit-event-top"><div><b>{auditActionLabel(event.action).label}</b><small>{event.action} · {auditActionLabel(event.action).group}</small></div><time dateTime={event.created_at} title={event.created_at}>{formatAuditTimestamp(event.created_at)}</time></div>
         <div className="cc-audit-event-meta"><span>{event.actor_display_name || event.actor_email || "System / unknown actor"}</span><span>{event.entity_type}{event.entity_id ? " · " + event.entity_id : ""}</span></div>
         {event.metadata_json && <details><summary>Safe event metadata</summary><pre>{JSON.stringify(event.metadata_json, null, 2)}</pre></details>}
       </article>)}</div>}
