@@ -13,6 +13,22 @@ type AuditEvent = {
   actor_display_name: string | null;
 };
 
+const AUDIT_ACTION_LABELS: Record<string, { label: string; group: string }> = {
+  "department.candidate_created": { label: "Department candidate created", group: "Department registry" },
+  "department.verified": { label: "Department verified", group: "Department registry" },
+  "source.candidate_created": { label: "Source candidate created", group: "Source registry" },
+  "source.policy_reviewed": { label: "Source policy reviewed", group: "Source registry" },
+  "content.draft_created": { label: "Content draft created", group: "Editorial" },
+  "content.draft_edited": { label: "Content draft edited", group: "Editorial" },
+  "content.approved": { label: "Content approved", group: "Editorial" },
+  "content.published": { label: "Content published", group: "Editorial" },
+  "ai.assist_requested": { label: "AI research assistance requested", group: "AI assistance" }
+};
+
+function auditActionLabel(action: string) {
+  return AUDIT_ACTION_LABELS[action] ?? { label: action.replaceAll(".", " ").replaceAll("_", " "), group: "Other activity" };
+}
+
 export default function AuditPanel() {
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [action, setAction] = useState("");
@@ -69,7 +85,7 @@ export default function AuditPanel() {
       : state === "error" ? <div className="cc-audit-empty error">{message}</div>
       : events.length === 0 ? <div className="cc-audit-empty"><ShieldCheck size={22}/><b>No audit events recorded</b><span>No recorded events match the current filters. Clear the filters or refresh to check the full retained audit history. Events appear only after real administrative actions; sample activity is never inserted.</span></div>
       : <div className="cc-audit-list">{events.map(event => <article key={event.id}>
-        <div className="cc-audit-event-top"><b>{event.action}</b><time>{event.created_at}</time></div>
+        <div className="cc-audit-event-top"><div><b>{auditActionLabel(event.action).label}</b><small>{event.action} · {auditActionLabel(event.action).group}</small></div><time>{event.created_at}</time></div>
         <div className="cc-audit-event-meta"><span>{event.actor_display_name || event.actor_email || "System / unknown actor"}</span><span>{event.entity_type}{event.entity_id ? " · " + event.entity_id : ""}</span></div>
         {event.metadata_json && <details><summary>Safe event metadata</summary><pre>{JSON.stringify(event.metadata_json, null, 2)}</pre></details>}
       </article>)}</div>}
