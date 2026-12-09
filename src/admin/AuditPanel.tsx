@@ -20,7 +20,8 @@ const AUDIT_ACTION_LABELS: Record<string, { label: string; group: string }> = {
   "source.policy_reviewed": { label: "Source policy reviewed", group: "Source registry" },
   "content.draft_created": { label: "Content draft created", group: "Editorial" },
   "content.draft_edited": { label: "Content draft edited", group: "Editorial" },
-  "content.approved": { label: "Content approved", group: "Editorial" },
+  "content.review_approved": { label: "Content review approved", group: "Editorial" },
+  "content.review_rejected": { label: "Content review rejected", group: "Editorial" },
   "content.published": { label: "Content published", group: "Editorial" },
   "ai.assist_requested": { label: "AI research assistance requested", group: "AI assistance" }
 };
