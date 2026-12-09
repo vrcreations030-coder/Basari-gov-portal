@@ -10,7 +10,7 @@ This checklist separates code that is committed from services that require the o
 - [ ] Build command: `npm run build`.
 - [ ] Build output directory: `dist`.
 - [ ] Build environment: Node.js 22 or newer.
-- [ ] Set Pages build environment variable `SITE_URL` to the confirmed canonical HTTPS origin (for example, `https://portal.example.in`; do not use this example literally). The build generates `sitemap.xml` for stable public routes only when this variable is valid.
+- [ ] Set Pages build environment variable `SITE_URL` to `https://basari-gov-portal.pages.dev` (or replace it later if a custom domain becomes canonical). The build generates `sitemap.xml` for stable public routes only when this variable is valid.
 - [ ] Deploy and note the assigned `*.pages.dev` hostname.
 - [ ] Do not publish the admin URL until Cloudflare Access protection is enabled.
 
@@ -69,7 +69,7 @@ npx wrangler d1 create basari-gov-portal
 ## Important current limitations
 
 - No Cloudflare D1 database has been provisioned in this repository's deployment configuration.
-- No production domain/Pages hostname has been confirmed in source control; `SITE_URL` must be set in the Pages build environment before a static sitemap is emitted, and Worker `PUBLIC_SITE_URL` must be set for the published-article sitemap.
+- The confirmed public Pages hostname is `https://basari-gov-portal.pages.dev`. Set Pages build variable `SITE_URL` to this exact origin before the next build; Worker `PUBLIC_SITE_URL` and `ALLOWED_ORIGIN` are now configured to this origin in `worker/wrangler.toml`.
 - The production build now server-renders 14 stable public routes to static HTML with route-specific titles, descriptions and canonical URLs when `SITE_URL` is configured. Dynamic article detail pages still depend on the published-content API at runtime and are not individually prerendered. Search results remain noindex.
 - No official department or content records have been imported into D1.
 - Source scanning is deliberately disabled pending per-source terms/robots review and SSRF-safe fetching.
