@@ -67,7 +67,7 @@ export default function AuditPanel() {
     <div className="cc-audit-count">{state === "ready" ? events.length + " audit events returned (maximum 50)" : "Protected audit events"}</div>
     {state === "loading" ? <div className="cc-audit-empty">Loading audit records…</div>
       : state === "error" ? <div className="cc-audit-empty error">{message}</div>
-      : events.length === 0 ? <div className="cc-audit-empty"><ShieldCheck size={22}/><b>No audit events recorded</b><span>This is expected until audited administrative actions are implemented. The table is not populated with sample activity.</span></div>
+      : events.length === 0 ? <div className="cc-audit-empty"><ShieldCheck size={22}/><b>No audit events recorded</b><span>No recorded events match the current filters. Clear the filters or refresh to check the full retained audit history. Events appear only after real administrative actions; sample activity is never inserted.</span></div>
       : <div className="cc-audit-list">{events.map(event => <article key={event.id}>
         <div className="cc-audit-event-top"><b>{event.action}</b><time>{event.created_at}</time></div>
         <div className="cc-audit-event-meta"><span>{event.actor_display_name || event.actor_email || "System / unknown actor"}</span><span>{event.entity_type}{event.entity_id ? " · " + event.entity_id : ""}</span></div>
