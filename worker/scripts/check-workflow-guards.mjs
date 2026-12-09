@@ -18,6 +18,9 @@ const socialBlock = roleBlock("social_manager");
 const adsBlock = roleBlock("ads_manager");
 const checks = [
   ["audit panel labels known actions while retaining raw action identifiers", (await readFile(new URL("../../src/admin/AuditPanel.tsx", import.meta.url), "utf8")).includes("AUDIT_ACTION_LABELS") && (await readFile(new URL("../../src/admin/AuditPanel.tsx", import.meta.url), "utf8")).includes("event.action} · {auditActionLabel(event.action).group")],
+  ["audit timestamps display in India time and preserve machine-readable values", (await readFile(new URL("../../src/admin/AuditPanel.tsx", import.meta.url), "utf8")).includes('timeZone: "Asia/Kolkata"') && (await readFile(new URL("../../src/admin/AuditPanel.tsx", import.meta.url), "utf8")).includes('dateTime={event.created_at}')],
+  ["audit metadata is restricted to an explicit safe-key allowlist", worker.includes("SAFE_AUDIT_METADATA_KEYS") && worker.includes("if (!SAFE_AUDIT_METADATA_KEYS.has(key)) continue") && !worker.includes('"email", "phone", "token", "authorization", "ip_address"')],
+  ["audit metadata rejects oversized or non-object payloads", worker.includes("raw.length > 4096") && worker.includes("Array.isArray(parsed)"))],
   ["audit empty state explains filters and real-event-only history", (await readFile(new URL("../../src/admin/AuditPanel.tsx", import.meta.url), "utf8")).includes("No recorded events match the current filters") && !(await readFile(new URL("../../src/admin/AuditPanel.tsx", import.meta.url), "utf8")).includes("until audited administrative actions are implemented")],
   ["department pending filter excludes needs_review records", registryPanel.includes('statusFilter === "pending" ? department.verification_status === "pending"')],
   ["department inactive filter includes inactive verification status", registryPanel.includes('statusFilter === "inactive" ? department.is_active !== 1 || department.verification_status === "inactive"')],
