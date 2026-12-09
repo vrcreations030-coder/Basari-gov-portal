@@ -1,6 +1,6 @@
 import { writeFile, unlink } from "node:fs/promises";
 
-const siteUrl = process.env.SITE_URL?.trim();
+const siteUrl = process.env.SITE_URL?.trim() || "https://basari-gov-portal.pages.dev";
 
 if (!siteUrl) {
   try { await unlink(new URL("../public/sitemap.xml", import.meta.url)); } catch (error) {
